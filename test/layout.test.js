@@ -238,11 +238,8 @@ function ok(cond, name, detail) {
       await page.evaluate(() => showPage('budget'));
       await page.waitForTimeout(200);
 
-      const legacyControls = await measure('.bmonth-pill, .bq-btn, .budget-settings-btn');
-      if (legacyControls.length) {
-        console.log(`  ℹ ${vp.name}: pre-existing controls below 36px (not failed, for your call):`);
-        for (const c of legacyControls) console.log(`      ${c}`);
-      }
+      const budgetControls = await measure('.bmonth-pill, .bq-btn, .budget-settings-btn');
+      ok(budgetControls.length === 0, `${vp.name}: budget month pills and settings are tappable (>=36px tall)`, budgetControls.join('; '));
     }
 
     // Trip detail page (the Links add-row overflowed phones).

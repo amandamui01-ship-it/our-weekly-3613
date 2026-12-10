@@ -748,7 +748,7 @@ html:not([data-theme="dark"]) body.season-winter{--bg:#f3f5fa;--surface:#f8faff;
 .budget-period-row select:focus{border-color:var(--amber)}
 .budget-month-pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bmonth-sep{width:1px;align-self:stretch;background:var(--border);margin:0 3px}
-.bmonth-pill{padding:7px 16px;border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);color:var(--text-2);transition:all .15s;background:var(--surface)}
+.bmonth-pill{min-height:36px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:7px 16px;border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);color:var(--text-2);transition:all .15s;background:var(--surface)}
 .bmonth-pill:hover{border-color:var(--amber);color:var(--amber)}
 .bmonth-pill.active{background:var(--amber);color:white;border-color:var(--amber)}
 
@@ -788,7 +788,7 @@ html:not([data-theme="dark"]) body.season-winter{--bg:#f3f5fa;--surface:#f8faff;
 .bsnap[data-tip]:hover::after,.bsnap[data-tip]:focus::after,.bsnap[data-tip]:hover::before,.bsnap[data-tip]:focus::before{opacity:1;transform:translateX(-50%) translateY(0)}
 
 /* Budget settings (gear) button in the Budget page header */
-.budget-settings-btn{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:20px;font-size:13px;font-weight:600;color:var(--text-2);padding:8px 14px;cursor:pointer;font-family:inherit;box-shadow:var(--shadow);transition:background .15s,color .15s,border-color .15s;flex-shrink:0;white-space:nowrap}
+.budget-settings-btn{min-height:36px;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:20px;font-size:13px;font-weight:600;color:var(--text-2);padding:8px 14px;cursor:pointer;font-family:inherit;box-shadow:var(--shadow);transition:background .15s,color .15s,border-color .15s;flex-shrink:0;white-space:nowrap}
 .budget-settings-btn:hover{color:var(--amber);border-color:var(--amber);background:var(--amber-bg)}
 .budget-settings-btn .gear{font-size:15px;line-height:1}
 
