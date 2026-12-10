@@ -397,6 +397,7 @@ html:not([data-theme="dark"]) body.season-winter{--bg:#f3f5fa;--surface:#f8faff;
 .history-date-badge{background:var(--amber-bg);color:var(--amber-dark);border-radius:8px;padding:4px 10px;font-size:11px;font-weight:700;white-space:nowrap;flex-shrink:0}
 .history-preview{flex:1;font-size:13px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .history-theme{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;background:var(--sage-bg);color:var(--sage);white-space:nowrap;flex-shrink:0}
+@media(max-width:600px){.history-theme{display:none}.history-header{padding:13px 14px;gap:10px}}
 .history-chevron{color:var(--text-3);font-size:11px;transition:transform .2s;flex-shrink:0}
 .history-del-btn{background:none;border:1px solid var(--border);color:var(--text-3);border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit;font-weight:600;transition:all .15s}
 .history-del-btn:hover{border-color:var(--coral);color:var(--coral);background:var(--coral-bg)}
@@ -590,8 +591,9 @@ html:not([data-theme="dark"]) body.season-winter{--bg:#f3f5fa;--surface:#f8faff;
 .td-item-del{background:none;border:none;color:var(--text-3);cursor:pointer;padding:4px 8px;font-size:16px;line-height:1;border-radius:4px;flex-shrink:0;opacity:0;transition:opacity .15s;font-family:inherit}
 .td-pack-item:hover .td-item-del,.td-link-item:hover .td-item-del{opacity:.5}
 .td-item-del:hover{color:var(--coral);opacity:1!important}
-.td-add-row{display:flex;gap:8px;margin-top:8px}
-.td-add-row input{flex:1;padding:9px 12px;border:1px dashed var(--border);border-radius:9px;font-size:14px;background:var(--surface-warm);color:var(--text);outline:none;font-family:inherit;transition:all .15s}
+.td-add-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.td-add-row input{flex:1;min-width:0;padding:9px 12px;border:1px dashed var(--border);border-radius:9px;font-size:14px;background:var(--surface-warm);color:var(--text);outline:none;font-family:inherit;transition:all .15s}
+@media(max-width:480px){#td-link-new-label{flex-basis:100%!important;max-width:none!important}}
 .td-add-row input:focus{border-color:var(--amber);border-style:solid}
 .td-add-row button{padding:9px 16px;background:var(--amber);color:white;border:none;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;transition:background .15s}
 .td-add-row button:hover{background:var(--amber-dark)}
@@ -953,8 +955,8 @@ html:not([data-theme="dark"]) body[data-bg="sage"]      {--bg:#f2f5ef;--surface:
 .custom-cd-widget-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--amber-dark);opacity:.7;margin-top:4px}
 .custom-cd-widget-del{position:absolute;top:4px;right:4px;background:none;border:none;cursor:pointer;font-size:11px;color:var(--text-3);padding:2px 4px;border-radius:4px;transition:color .15s,background .15s;line-height:1}
 .custom-cd-widget-del:hover{color:var(--coral);background:var(--coral-bg)}
-.custom-cd-add{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;padding-top:12px;border-top:1px dashed var(--border)}
-.custom-cd-add input{padding:8px 10px;border:1px dashed var(--border);border-radius:8px;font-size:13px;background:var(--surface-warm);color:var(--text);outline:none;font-family:inherit;transition:border-color .15s}
+.custom-cd-add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;padding-top:12px;border-top:1px dashed var(--border)}
+.custom-cd-add input{min-width:0;width:100%;box-sizing:border-box;padding:8px 10px;border:1px dashed var(--border);border-radius:8px;font-size:13px;background:var(--surface-warm);color:var(--text);outline:none;font-family:inherit;transition:border-color .15s}
 .custom-cd-add input:focus{border-color:var(--amber);border-style:solid}
 .custom-cd-add button{padding:8px 14px;background:var(--amber);color:white;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;transition:background .15s;white-space:nowrap}
 .custom-cd-add button:hover{background:var(--amber-dark)}
@@ -4567,7 +4569,7 @@ function renderTodoItem(t) {
     <div class="todo-item${t.done?' done':''}${pClass}${due && due.days < 0 ? ' todo-overdue' : ''}" id="todo-${t.id}" draggable="true" data-id="${t.id}" data-cat="${t.cat}" onclick="editTodo('${t.id}')" style="cursor:pointer">
       <div class="todo-cb" onclick="toggleTodo('${t.id}');event.stopPropagation()">${t.done ? '✓' : ''}</div>
       <span style="flex:1;display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap">
-        <span class="todo-text" style="flex:none">${escHtml(t.text)}</span>
+        <span class="todo-text" style="flex:0 1 auto;min-width:0;overflow-wrap:anywhere">${escHtml(t.text)}</span>
         <button class="todo-priority-btn" onclick="cycleTodoPriority('${t.id}');event.stopPropagation()" title="Set priority (○ → urgent → critical)">${pIcon}</button>
         ${t.done ? '' : dueBadge}${rep}
       </span>
@@ -5887,7 +5889,7 @@ function renderDates() {
     return `
       <div class="list-item${pClass}" id="list-item-${item.id}" draggable="true" data-id="${item.id}" data-type="${type}" onclick="${editFn}('${item.id}')" style="cursor:pointer">
         <span style="flex:1;display:flex;align-items:center;gap:5px;min-width:0">
-          <span style="flex:none">${escHtml(item.text)}</span>
+          <span style="flex:0 1 auto;min-width:0;overflow-wrap:anywhere">${escHtml(item.text)}</span>
           <button class="list-priority-btn" onclick="cycleListPriority('${type}','${item.id}');event.stopPropagation()" title="Set priority">${pIcon}</button>
         </span>
         <span class="list-drag-handle" onclick="event.stopPropagation()">⠿</span>
@@ -7466,7 +7468,7 @@ function renderTrip() {
       <div class="td-section-title">🔗 Links</div>
       ${linksItemsHtml}
       <div class="td-add-row">
-        <input type="text" id="td-link-new-label" maxlength="100" placeholder="Label (e.g. Airbnb)" style="flex:0 0 160px">
+        <input type="text" id="td-link-new-label" maxlength="100" placeholder="Label (e.g. Airbnb)" style="flex:1 1 140px;max-width:200px">
         <input type="text" id="td-link-new-url" maxlength="2000" placeholder="https://..."
           onkeydown="if(event.key==='Enter')addLink()">
         <button onclick="addLink()">+ Add</button>
@@ -10493,9 +10495,12 @@ function checkRecurringReminder() {
   const visible = rangeViews.includes(_budgetMonth) ? [] : missing;
   if (!visible.length) { el.style.display = 'none'; return; }
   el.style.display = '';
-  el.innerHTML = visible.map(({ year, month, ym }) => {
+  el.innerHTML = visible.map(({ year, month, ym }, idx) => {
     const key = `${month}-${year}`;
-    const minimized = _minimizedRecurring.has(key);
+    // Only the most recent month opens by default; older ones are a one-line reminder until
+    // tapped. Three full 22-row lists stacked up used to fill the first three phone screens.
+    const minimized = _recMinimized(key, idx);
+    const missingItems = recurringItems.filter(r => !_isRecurringLoaded(r, month, year, ym));
     // The big-ticket categories worth calling out explicitly so they never slip through.
     const KEY_CATS = ['Income', 'Housing'];
     const missingKeyCats = KEY_CATS.filter(cat =>
@@ -10505,17 +10510,18 @@ function checkRecurringReminder() {
     <div class="card" style="border-color:var(--amber);background:var(--amber-bg);margin-bottom:8px">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;${minimized?'':'margin-bottom:12px'}">
         <div>
-          <div style="font-size:13px;font-weight:700;color:var(--amber-dark)">💳 Recurring expenses not loaded for <strong>${month} ${year}</strong></div>
+          <div style="font-size:13px;font-weight:700;color:var(--amber-dark)">💳 Recurring expenses not loaded for <strong>${month} ${year}</strong> <span style="font-weight:600;color:var(--text-3)">· ${missingItems.length} of ${recurringItems.length} to load</span></div>
           ${missingKeyCats.length ? `<div style="font-size:12px;font-weight:700;color:var(--coral);margin-top:3px">⚠️ ${missingKeyCats.join(' & ')} not logged yet</div>` : ''}
         </div>
         <div style="display:flex;align-items:center;gap:2px;flex-shrink:0">
-          <button onclick="toggleRecurringReminder('${key}')" title="${minimized?'Expand':'Minimize'}" style="background:none;border:none;color:var(--text-3);cursor:pointer;font-size:11px;padding:4px 6px;line-height:1;transform:${minimized?'rotate(-90deg)':'rotate(0)'};transition:transform .2s">▼</button>
+          <button onclick="toggleRecurringReminder('${key}', ${idx})" title="${minimized?'Expand':'Minimize'}" style="background:none;border:none;color:var(--text-3);cursor:pointer;font-size:11px;padding:4px 6px;line-height:1;transform:${minimized?'rotate(-90deg)':'rotate(0)'};transition:transform .2s">▼</button>
           <button onclick="dismissRecurringReminder('${key}')" title="Dismiss" style="background:none;border:none;color:var(--text-3);cursor:pointer;font-size:18px;padding:0 4px;line-height:1">×</button>
         </div>
       </div>
       <div id="rec-reminder-form-${key}" style="${minimized?'display:none':''}">
-        ${recurringItems.map(r => {
-          const loaded = _isRecurringLoaded(r, month, year, ym);
+        ${missingItems.length < recurringItems.length ? `<div style="font-size:11px;color:var(--text-3);margin-bottom:4px">✓ ${recurringItems.length - missingItems.length} already loaded — showing what's left</div>` : ''}
+        ${missingItems.map(r => {
+          const loaded = false;
           const isKey = KEY_CATS.includes(r.category);
           return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border-light)">
             <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;flex-shrink:0;${r.person==='Amanda'?'background:var(--coral-bg);color:var(--coral)':'background:var(--blue-bg);color:var(--blue)'}">${r.person}</span>
@@ -10586,9 +10592,12 @@ function dismissRecurringReminder(key) {
 }
 
 let _minimizedRecurring = new Set(_safeJsonParse(localStorage.getItem('ow-rec-minimized'), []));
-function toggleRecurringReminder(key) {
-  if (_minimizedRecurring.has(key)) _minimizedRecurring.delete(key);
-  else _minimizedRecurring.add(key);
+// Newest month: open unless minimized. Older months: closed unless opened ('open:' prefix).
+function _recMinimized(key, idx) { return idx === 0 ? _minimizedRecurring.has(key) : !_minimizedRecurring.has('open:' + key); }
+function toggleRecurringReminder(key, idx = 0) {
+  const k = idx === 0 ? key : 'open:' + key;
+  if (_minimizedRecurring.has(k)) _minimizedRecurring.delete(k);
+  else _minimizedRecurring.add(k);
   _lsSet('ow-rec-minimized', JSON.stringify([..._minimizedRecurring]));
   checkRecurringReminder();
 }

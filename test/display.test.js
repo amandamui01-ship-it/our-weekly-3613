@@ -98,4 +98,32 @@ ok(homeShown(), 'turned back on: Home card returns');
 ok(cev("document.getElementById('chores-on-toggle').checked") === true, 'Customize checkbox reflects shown');
 ok(c.errors.length === 0, 'no runtime errors (chores)', j(c.errors));
 
+// ── Budget: recurring reminders don't bury the page ───────────────────────
+const r = boot('2026-12-10T10:00:00');
+const rev = r.ev;
+const recs = [1,2,3,4].map(i => ({ id: 'r' + i, person: i % 2 ? 'Amanda' : 'Aidan', category: i === 1 ? 'Housing' : 'Insurance', description: 'Bill ' + i, amount: 10 * i, shared: true }));
+r.push('recurring', { items: recs });
+r.push('expenses', { items: [
+  { id: 'x1', date: '2026-11-03', person: 'Amanda', category: 'Dining', description: 'Lunch', amount: 12, shared: false },
+  { id: 'x2', date: '2026-10-03', person: 'Amanda', category: 'Dining', description: 'Lunch', amount: 12, shared: false },
+  // October already has Bill 1 + Bill 2 loaded
+  { id: 'x3', date: '2026-10-01', person: 'Amanda', category: 'Housing', description: 'Bill 1', amount: 10, shared: true, recurringId: 'r1' },
+  { id: 'x4', date: '2026-10-01', person: 'Aidan', category: 'Insurance', description: 'Bill 2', amount: 20, shared: true, recurringId: 'r2' },
+] });
+rev("showPage('budget'); _budgetMonth = 'Dec'; renderBudget(); checkRecurringReminder()");
+const cards = () => rev("[...document.querySelectorAll('#recurring-reminder > .card')].map(c => ({ head: c.textContent.replace(/\\s+/g,' ').slice(0,90), open: c.querySelector('[id^=rec-reminder-form-]').style.display !== 'none', rows: c.querySelectorAll('input[data-rec-id]').length }))");
+let cs = cards();
+ok(cs.length === 2, 'two months need loading (Nov, Oct)', j(cs));
+ok(cs[0].open && !cs[1].open, 'only the newest month starts open; the older one is a one-line reminder', j(cs));
+ok(/November 2026/.test(cs[0].head) && /4 of 4 to load/.test(cs[0].head), 'header counts what is left', cs[0].head);
+ok(/2 of 4 to load/.test(cs[1].head), 'older month counts only what is missing', cs[1].head);
+rev("toggleRecurringReminder('October-2026', 1)");
+cs = cards();
+ok(cs[1].open && cs[1].rows === 2, 'opening the older month lists only the 2 missing bills', j(cs));
+rev("toggleRecurringReminder('November-2026', 0)");
+ok(!cards()[0].open, 'the newest month can still be minimized');
+rev("loadRecurringForMonth('2026', 'October')");
+ok(rev("expenses.filter(e => e.date === '2026-10-01').length") === 4, 'Load fills in just the missing two (no duplicates)');
+ok(r.errors.length === 0, 'no runtime errors (budget)', j(r.errors));
+
 T.done();

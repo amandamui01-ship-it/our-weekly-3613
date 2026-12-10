@@ -101,6 +101,8 @@ const DATA = {
     { id: 't2', text: 'Renew passport', cat: 'todo', done: false, due: `${YEAR}-01-05`, priority: 'critical' },
     { id: 't3', text: 'No deadline', cat: 'todo', done: false },
     { id: 't4', text: 'Change furnace filter', cat: 'todo', done: false, due: `${YEAR}-${MONTH}-28`, repeat: { every: 3, unit: 'month' }, lastDone: `${YEAR}-01-02` },
+    // Long unbroken-ish text: used to run off the card on phones (flex:none kept it on one line).
+    { id: 't6', text: 'Table for behind the couch downstairs (do we want storage, or just a console with baskets?)', cat: 'todo', done: false },
     { id: 't5', text: 'Water the plants', cat: 'todo', done: false, due: `${YEAR}-01-03`, repeat: { every: 1, unit: 'week' } },
   ] },
   todoCategories: { items: [{ id: 'todo', label: '📋 To-Do' }] },
@@ -113,6 +115,9 @@ const DATA = {
   weekplan: { mon: {}, tue: {}, wed: {}, thu: {}, fri: {}, sat: {}, sun: {} },
   datedEvents: { items: [{ id: 'ev1', date: `${YEAR}-${MONTH}-20`, text: 'Dentist' }] },
   recurring: { items: [] },
+  bucket: { items: [{ id: 'b1', text: 'Ski trip? SLC? Lift tickets — Marquette Mountain Resort (next winter :()' }] },
+  // Two themes + hearts + date badge on one history row overflowed a phone.
+  entries: { items: [{ id: 'h1', date: '2026-02-09', well: 'HAPPY VALENTINES DAY! We went to dinner with family and had a great time all week long.', theme: '🌿 Slow Week, 🏃 Active & Moving', hearts: 5 }] },
 };
 
 const VIEWPORTS = [
@@ -238,6 +243,25 @@ function ok(cond, name, detail) {
         console.log(`  ℹ ${vp.name}: pre-existing controls below 36px (not failed, for your call):`);
         for (const c of legacyControls) console.log(`      ${c}`);
       }
+    }
+
+    // Trip detail page (the Links add-row overflowed phones).
+    await page.evaluate(() => openTrip('trip-a'));
+    await page.waitForTimeout(250);
+    const tripW = await page.evaluate(() => document.documentElement.scrollWidth);
+    ok(tripW <= vp.width + 1, `${vp.name} / trip detail: no horizontal overflow`, `page is ${tripW}px wide`);
+
+    // Long text must wrap inside its card, not get cut off at the card edge (cards clip, so this
+    // never shows up as page overflow).
+    for (const [pg, sel, box] of [['todos', '.todo-text', '.todo-item'], ['dates', '#bucket-list .list-item span', '.list-item'], ['history', '.history-header > *', '.history-header']]) {
+      await page.evaluate(p => showPage(p), pg);
+      await page.waitForFunction(p => document.querySelector('.page.active')?.id === 'page-' + p, pg, { timeout: 5000 });
+      await page.waitForTimeout(150);
+      const cut = await page.evaluate(([sel, box]) => [...document.querySelectorAll(sel)].filter(el => {
+        const b = el.closest(box); if (!b || !el.getBoundingClientRect().width) return false;
+        return el.getBoundingClientRect().right > b.getBoundingClientRect().right + 1;
+      }).map(el => el.textContent.trim().slice(0, 40)), [sel, box]);
+      ok(cut.length === 0, `${vp.name} / ${pg}: text stays inside its card`, cut.join(' | '));
     }
 
     for (const pageName of PAGES) {
