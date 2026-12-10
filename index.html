@@ -1362,6 +1362,10 @@ html:not([data-theme="dark"]) body[data-bg="sage"]      {--bg:#f2f5ef;--surface:
           <div class="bg-swatch" id="bgswatch-sage"      style="background:#f2f5ef" onclick="setBackground('sage')"      title="Sage"></div>
         </div>
       </div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:var(--text-2);cursor:pointer">
+        <input type="checkbox" id="chores-on-toggle" checked onchange="setChoresHidden(!this.checked)">
+        <span>🧹 Show Chores <span style="color:var(--text-3);font-size:11px">(for both of you; nothing is deleted when off)</span></span>
+      </label>
     </div>
   </div>
 
@@ -2346,7 +2350,16 @@ const _chKey = (id, iso) => `${id}_${iso.replace(/-/g, '')}`;
 const _chIsDone = (id, iso) => !!choreDone[_chKey(id, iso)];
 const _chOrdinal = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
 const _chNice = iso => { const d = _chDate(iso); return `${_CH_WD_LABEL[_CH_WD[d.getDay()]]} ${_CH_MON[d.getMonth()]} ${d.getDate()}`; };
-const _chDocFallback = () => ({ items: chores, done: choreDone });
+const _chDocFallback = () => ({ items: chores, done: choreDone, hidden: choresHidden });
+// Shared on/off switch (lives on the chores doc, so it flips both phones). Hiding only stops
+// rendering — chores, ticks and history all stay in Firestore, so turning it back on resumes as-is.
+let choresHidden = false;
+function setChoresHidden(hide) {
+  choresHidden = !!hide;
+  _updateOrCreate('chores', { hidden: choresHidden }, _chDocFallback);
+  renderChores();
+  showToast(choresHidden ? '🧹 Chores hidden. Turn back on anytime in Customize.' : '🧹 Chores are back');
+}
 
 // The date in month m0 of year y that a monthly rule lands on, or null ("5th Friday" in a short month).
 // "Nth weekend" = the weekend whose SATURDAY is the Nth Saturday; the occurrence is that Saturday.
@@ -2579,6 +2592,7 @@ function _chScheduleHtml(today) {
 }
 
 function _choresHtml() {
+  if (choresHidden) return '<div id="chores-card" style="display:none"></div>';
   const today = _todayLocal();
   const open = localStorage.getItem('ow-chores-open') !== '0';
   const tab = localStorage.getItem('ow-chores-tab') === 'schedule' ? 'schedule' : 'week';
@@ -2622,6 +2636,9 @@ function renderHomeChores() {
   const w = document.getElementById('home-chores-widget');
   const el = document.getElementById('home-chores');
   if (!w || !el) return;
+  const chk = document.getElementById('chores-on-toggle');
+  if (chk) chk.checked = !choresHidden;
+  if (choresHidden) { w.style.display = 'none'; el.innerHTML = ''; return; }
   const today = _todayLocal();
   const f = _chWhoFilter();
   const t = chores.length ? _chTodayListHtml(today, f === 'all') : { html: '', due: [], notes: [], done: [] };
@@ -2907,7 +2924,7 @@ function teardownFirestore() {
   todos = []; todoCategories = []; newEntries = []; trips = [];
   logisticsList = []; bucketList = []; weekPlan = {}; datedEvents = [];
   expenses = []; recurringItems = []; customCountdowns = [];
-  chores = []; choreDone = {};
+  chores = []; choreDone = {}; choresHidden = false;
   mood = { amanda: '', aidan: '', week: '' };
   // UI/transient state that references account-specific data — leaving these set would let
   // the next sign-in render against dead handles or partially-populate forms with prior
@@ -3153,6 +3170,7 @@ function initFirestore() {
     const d = snap.exists ? (snap.data() || {}) : {};
     chores = Array.isArray(d.items) ? d.items : [];
     choreDone = (d.done && typeof d.done === 'object') ? d.done : {};
+    choresHidden = d.hidden === true;
     renderChores();
   });
 
@@ -3951,7 +3969,7 @@ function renderHome() {
   document.getElementById('home-trips').innerHTML = _upcoming.length
     ? _upcoming.map(t => `
     <div onclick="openTrip('${t.id}')" style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);cursor:pointer">
-      <div style="font-size:11px;font-weight:700;color:var(--amber);min-width:90px;flex-shrink:0">${escHtml(t.dates.replace(/\b[a-z]/g, c => c.toUpperCase()))}</div>
+      <div style="font-size:11px;font-weight:700;color:var(--amber);min-width:90px;flex-shrink:0">${escHtml(fmtTripDates(t))}</div>
       <div style="font-size:13px;color:var(--text);flex:1">${escHtml(t.label)}</div>
     </div>
   `).join('') + `<div onclick="showPage('dates')" style="text-align:right;font-size:12px;color:var(--amber);font-weight:600;cursor:pointer;padding-top:8px">See all dates ↗</div>`
@@ -5370,7 +5388,7 @@ function _renderTodayBanner(today) {
   const labelHtml = `<span class="today-banner-label">Today · ${dayName}, ${dateLabel}</span>`;
 
   // Chores owed today (this phone's filter), so the banner stops saying "nothing scheduled" on a chore day.
-  const todaysChores = (typeof choresToday === 'function' && chores.length) ? choresToday(todayIso) : { due: [], notes: [] };
+  const todaysChores = (typeof choresToday === 'function' && chores.length && !choresHidden) ? choresToday(todayIso) : { due: [], notes: [] };
   const choresHtml = [...todaysChores.due, ...todaysChores.notes].length
     ? `<button class="today-banner-chores" onclick="showPage('home')" title="Tick them off on Home">🧹 ${[...todaysChores.due, ...todaysChores.notes].map(x => escHtml(x.c.text)).join(' · ')}</button>`
     : '';
@@ -5498,7 +5516,7 @@ function _bindCalPreview() {
     const status = TRIP_STATUS_CYCLE.includes(t.status) ? t.status : 'planning';
     const parts = [];
     parts.push(`<div class="cal-trip-preview-title">${escHtml(t.label)}</div>`);
-    parts.push(`<div class="cal-trip-preview-dates">${escHtml(t.dates || '')}${t.time ? ' · ' + escHtml(formatTimeRange(t.time, t.endTime)) : ''}</div>`);
+    parts.push(`<div class="cal-trip-preview-dates">${escHtml(fmtTripDates(t))}${t.time ? ' · ' + escHtml(formatTimeRange(t.time, t.endTime)) : ''}</div>`);
     if (t.location) parts.push(`<div class="cal-trip-preview-row"><span class="cal-trip-preview-row-icon">📍</span><span>${escHtml(t.location)}</span></div>`);
     if (t.who) parts.push(`<div class="cal-trip-preview-row"><span class="cal-trip-preview-row-icon">👥</span><span>${escHtml(t.who)}</span></div>`);
     parts.push(`<div><span class="cal-trip-preview-status td-status-${status}">${TRIP_STATUS_EMOJI[status]} ${status}</span></div>`);
@@ -5631,7 +5649,7 @@ function renderCalendar() {
           }
           const timePrefix = (slot.showLabel && t.time) ? `<span class="cal-bar-time">${formatTimeRange(t.time, t.endTime)}</span> ` : '';
           const label = slot.showLabel ? escHtml(t.label) : '&nbsp;';
-          barsHtml += `<div class="${cls.join(' ')}" onclick="openTrip('${t.id}');event.stopPropagation()" title="${escHtml(t.label)} · ${escHtml(t.dates)}${t.time ? ' · ' + formatTimeRange(t.time, t.endTime) : ''}">${timePrefix}${label}${countdownChip}</div>`;
+          barsHtml += `<div class="${cls.join(' ')}" onclick="openTrip('${t.id}');event.stopPropagation()" title="${escHtml(t.label)} · ${escHtml(fmtTripDates(t))}${t.time ? ' · ' + formatTimeRange(t.time, t.endTime) : ''}">${timePrefix}${label}${countdownChip}</div>`;
         } else {
           barsHtml += `<div class="cal-bar-empty"></div>`;
         }
@@ -5759,10 +5777,16 @@ function renderDates() {
     return m ? +m[1] : null;
   };
   const allYears = [...new Set(trips.map(_tripYear).filter(Boolean))].sort();
-  if (allYears.length && !allYears.includes(_datesYear)) _datesYear = allYears[allYears.length - 1];
-  const yearStr = String(_datesYear);
-  const yearPickerHtml = (allYears.length > 1 && _datesView === 'grid') ? `<div style="display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap">
-    ${allYears.map(y => `<button onclick="_setDatesYear(${y})" style="padding:5px 16px;border-radius:20px;border:1px solid ${y===_datesYear?'var(--amber)':'var(--border)'};background:${y===_datesYear?'var(--amber)':'transparent'};color:${y===_datesYear?'white':'var(--text-2)'};font-size:13px;font-weight:600;cursor:pointer;transition:all .15s">${y}</button>`).join('')}
+  const curYear = new Date().getFullYear();
+  const bothYears = [curYear, curYear + 1];
+  const showBothPill = new Date().getMonth() >= _BOTH_YEARS_FROM_MONTH;
+  if (_datesYear === 'both' && !showBothPill) _datesYear = curYear;          // app left open into January
+  if (_datesYear !== 'both' && allYears.length && !allYears.includes(_datesYear)) _datesYear = showBothPill ? 'both' : allYears[allYears.length - 1];
+  const inSelectedYear = y => _datesYear === 'both' ? bothYears.includes(y) : y === _datesYear;
+  const pillBtn = (val, text) => { const on = val === _datesYear; return `<button onclick="_setDatesYear(${val === 'both' ? "'both'" : val})" style="padding:5px 16px;border-radius:20px;border:1px solid ${on?'var(--amber)':'var(--border)'};background:${on?'var(--amber)':'transparent'};color:${on?'white':'var(--text-2)'};font-size:13px;font-weight:600;cursor:pointer;transition:all .15s">${text}</button>`; };
+  const pills = (showBothPill ? [pillBtn('both', `${curYear} + ${curYear + 1}`)] : []).concat(allYears.map(y => pillBtn(y, y)));
+  const yearPickerHtml = (pills.length > 1 && _datesView === 'grid') ? `<div style="display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap">
+    ${pills.join('')}
   </div>` : '';
 
   // Page title stays "Calendar" — the calendar view's month-nav and the cards view's year picker
@@ -5778,7 +5802,7 @@ function renderDates() {
     const e = parseICSEndDateMemo(t.dates, t.sortDate);   // exclusive YYYYMMDD
     return e ? new Date(Date.UTC(+e.slice(0, 4), +e.slice(4, 6) - 1, +e.slice(6, 8) - 1)).getUTCFullYear() : null;
   };
-  const yearTrips = trips.filter(t => { const y = _tripYear(t); return y === null || y === _datesYear || _tripEndYear(t) === _datesYear; });
+  const yearTrips = trips.filter(t => { const y = _tripYear(t); return y === null || inSelectedYear(y) || inSelectedYear(_tripEndYear(t)); });
   const upcoming = yearTrips.filter(t => !isPast(t)).sort(sortByDate);
   const past     = yearTrips.filter(t =>  isPast(t)).sort(sortByDate);
 
@@ -5836,7 +5860,7 @@ function renderDates() {
       : '';
     return `<div class="trip-card${done ? ' past' : ''}${isConflict ? ' overlap' : ''}${colorCls}${pulse}" data-id="${t.id}" onclick="openTrip('${t.id}')" style="cursor:pointer">
       <button class="trip-del" onclick="deleteTrip('${t.id}');event.stopPropagation()">×</button>
-      <div class="trip-dates">${escHtml(t.dates)}${isConflict ? ' ⚠️' : ''}</div>
+      <div class="trip-dates">${escHtml(fmtTripDates(t))}${isConflict ? ' ⚠️' : ''}</div>
       <div class="trip-name">${escHtml(t.label)}</div>
       ${badge}
       ${conflictUi}
@@ -6204,12 +6228,12 @@ function renderPlan() {
             // rather than repeats. The name stays on every row (dimmed) so two overlapping trips
             // are still tellable apart.
             if (!s.isMulti) {
-              return `<span class="plan-slot-trip" title="${escHtml(t.dates||'')}">${escHtml(t.label)}</span>`;
+              return `<span class="plan-slot-trip" title="${escHtml(fmtTripDates(t))}">${escHtml(t.label)}</span>`;
             }
             const cls = ['plan-slot-trip', 'plan-slot-trip-multi',
               s.isFirst ? 'pst-first' : s.isLast ? 'pst-last' : 'pst-mid'].join(' ');
             const counter = `<span class="pst-day">day ${s.dayNum} of ${s.totalDays}</span>`;
-            const tip = `${escHtml(t.label)} · ${escHtml(t.dates||'')} — day ${s.dayNum} of ${s.totalDays}`;
+            const tip = `${escHtml(t.label)} · ${escHtml(fmtTripDates(t))} — day ${s.dayNum} of ${s.totalDays}`;
             return `<span class="${cls}" title="${tip}">${s.isFirst ? '' : '<span class="pst-cont">↳</span>'}${escHtml(t.label)}${counter}</span>`;
           }).join('')}
           ${dayEvents.map((evt, i) => {
@@ -7022,6 +7046,29 @@ function exportToCalendar() {
     }
   }, 'Export');
 }
+
+// ─── TRIP DATE DISPLAY ── (test marker)
+// Dates are typed free-form ("may 14", "6/18", "Aug 13 - 15, 2027"); the parser already turns them
+// into sortDate + an end date. Everything that SHOWS a date renders from those parsed values so the
+// app reads in one style — the typed text is left untouched (it's still what the edit box shows).
+// Year appears only when it isn't the current year. Unparseable text ("early March") shows as typed.
+function fmtTripDates(t, now) {
+  const raw = String((t && t.dates) || '').trim();
+  if (!t || !t.sortDate || !/^\d{4}-\d{2}-\d{2}$/.test(t.sortDate)) return raw ? raw[0].toUpperCase() + raw.slice(1) : '';
+  const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const [sy, sm, sd] = t.sortDate.split('-').map(Number);
+  const e = parseICSEndDateMemo(t.dates, t.sortDate);                       // exclusive YYYYMMDD
+  const last = e ? new Date(Date.UTC(+e.slice(0, 4), +e.slice(4, 6) - 1, +e.slice(6, 8) - 1)) : null;
+  const ey = last ? last.getUTCFullYear() : sy, em = last ? last.getUTCMonth() + 1 : sm, ed = last ? last.getUTCDate() : sd;
+  const thisYear = (now || new Date()).getFullYear();
+  const showYear = sy !== thisYear || ey !== thisYear;
+  const yr = y => showYear ? `, ${y}` : '';
+  if (sy === ey && sm === em && sd === ed) return `${M[sm - 1]} ${sd}${yr(sy)}`;
+  if (sy === ey && sm === em)               return `${M[sm - 1]} ${sd}–${ed}${yr(sy)}`;
+  if (sy === ey)                            return `${M[sm - 1]} ${sd} – ${M[em - 1]} ${ed}${yr(sy)}`;
+  return `${M[sm - 1]} ${sd}${sy !== thisYear ? ', ' + sy : ''} – ${M[em - 1]} ${ed}, ${ey}`; // crosses New Year: end year always, start year only if not this year
+}
+// ─── END TRIP DATE DISPLAY ──
 
 function parseSortDate(dateStr, anchorIso) {
   if (!dateStr) return null;
@@ -8672,7 +8719,7 @@ function renderNextTrip() {
   }
   card.style.display = '';
   if (grid) grid.style.gridTemplateColumns = '1fr 1fr';
-  document.getElementById('next-trip-name').textContent = `${next.dates.replace(/\b[a-z]/g, c => c.toUpperCase())} — ${next.label}`;
+  document.getElementById('next-trip-name').textContent = `${fmtTripDates(next)} — ${next.label}`;
   const days = _daysBetween(today, new Date(next.sortDate + 'T00:00:00'));
   // Negative days = trip is in progress; show "happening now" instead of a negative count.
   document.getElementById('next-trip-days').textContent = days > 0 ? days : days === 0 ? 'Today!' : 'Now!';
@@ -8991,7 +9038,11 @@ const MONTHS_LIST = ['January','February','March','April','May','June','July','A
 const CAT_COLORS = {Dining:'#d96a52',Groceries:'#5c7a62',Shopping:'#bf7c36',Entertainment:'#4472a8',Transportation:'#9b6fa8',Housing:'#6b5c47',Travel:'#3a9ea5',Utilities:'#e0a030',Pet:'#e07a5f',Subscriptions:'#81b29a',Insurance:'#b5838d',Savings:'#4a7c59',Investments:'#2d6a4f',Income:'#52b788',Misc:'#aaa'};
 const CAT_EMOJIS = {Dining:'🍽️',Groceries:'🛒',Shopping:'🛍️',Entertainment:'🎬',Transportation:'🚗',Housing:'🏠',Travel:'✈️',Utilities:'💡',Pet:'🐾',Subscriptions:'📱',Insurance:'🛡️',Savings:'🏦',Investments:'📈',Income:'💰',Misc:'📦'};
 
-let _datesYear = new Date().getFullYear();
+// 'both' = this year + next. From September on that's the default: by then most of what's being
+// planned is next year, and a this-year-only view hides it. Before September, the current year.
+const _BOTH_YEARS_FROM_MONTH = 8; // 0-based: 8 = September
+function _defaultDatesYear(now) { now = now || new Date(); return now.getMonth() >= _BOTH_YEARS_FROM_MONTH ? 'both' : now.getFullYear(); }
+let _datesYear = _defaultDatesYear();
 let budgetTargets = {};
 function saveBudgetTargets(cat) {
   if (cat === undefined) { db.collection('state').doc('budgetTargets').set({targets: budgetTargets}).catch(_onSaveErr); return; }
