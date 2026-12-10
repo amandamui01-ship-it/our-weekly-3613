@@ -136,7 +136,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px 28px;box-shadow:var(--shadow);transition:box-shadow .2s}
 @media(hover:hover){.card,.coffee-card{transition:box-shadow .2s}.card:hover,.coffee-card:hover{box-shadow:0 2px 20px rgba(45,36,23,.16),0 6px 32px rgba(45,36,23,.13)}}
 .card+.card{margin-top:16px}
-.card-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text-3);margin-bottom:16px;text-align:center}
+.card-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text-3);margin-bottom:16px;text-align:left}
 
 /* ── Seasonal theming (light mode only — dark mode has its own palette) ── */
 html:not([data-theme="dark"]) body.season-spring{--bg:#fdf6f0;--surface:#fffbf8;--surface-warm:#fff8f5;--border:#e8d5ca;--border-light:#f5e8e2}
@@ -313,9 +313,11 @@ html:not([data-theme="dark"]) body.season-winter{--bg:#f3f5fa;--surface:#f8faff;
 }
 @media(max-width:420px){ .ch-srow{grid-template-columns:88px minmax(0,1fr)} .ch-row{grid-template-columns:44px repeat(var(--ch-cols),minmax(0,1fr))} }
 .todo-cat-title{font-size:13px;font-weight:700;color:var(--text-2);margin-bottom:12px;display:flex;align-items:center;gap:8px}
-.todo-items{display:flex;flex-direction:column;gap:6px}
-.todo-item{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface);border:1px solid var(--border-light);border-radius:9px;transition:border-color .15s;max-height:200px;overflow:hidden}
-.todo-item:hover{border-color:var(--border)}
+/* Rows, not boxes: thin dividers so a list reads as one list and twice as much fits on a phone. */
+.todo-items{display:flex;flex-direction:column;gap:0}
+.todo-item{display:flex;align-items:center;gap:12px;padding:6px 6px;background:transparent;border:none;border-bottom:1px solid var(--border-light);border-radius:6px;transition:background .15s;max-height:200px;overflow:hidden}
+.todo-item:last-child{border-bottom:none}
+.todo-item:hover{background:var(--surface-warm)}
 .todo-item.done{opacity:.5;transition:opacity .6s .1s}
 .todo-item.done .todo-text{text-decoration:line-through;color:var(--text-3);transition:color .5s .1s}
 .todo-item.collapsing{max-height:0!important;padding-top:0!important;padding-bottom:0!important;margin-bottom:0!important;opacity:0;border-width:0;transition:max-height .35s ease,opacity .25s,padding .35s,margin .35s,border-width .35s}
@@ -361,8 +363,10 @@ html:not([data-theme="dark"]) body.season-winter{--bg:#f3f5fa;--surface:#f8faff;
 .vaca-bar-fill.over{background:var(--coral)}
 .vaca-stats{font-size:12px;color:var(--text-3)}
 .vaca-stats strong{color:var(--text)}
-.list-items{display:flex;flex-direction:column;gap:6px}
-.list-item{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-2);padding:8px 12px;border-radius:8px;background:var(--surface-warm);border:1px solid var(--border-light)}
+.list-items{display:flex;flex-direction:column;gap:0}
+.list-item{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-2);padding:6px 6px;border-radius:6px;background:transparent;border:none;border-bottom:1px solid var(--border-light)}
+.list-item:last-child{border-bottom:none}
+.list-item:hover{background:var(--surface-warm)}
 .list-item::before{content:'→';font-weight:700;color:var(--text-3);flex-shrink:0}
 .tag{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;vertical-align:middle;margin-left:6px}
 .tag-coral{background:var(--coral-bg);color:var(--coral)}
@@ -481,6 +485,16 @@ html:not([data-theme="dark"]) body.season-winter{--bg:#f3f5fa;--surface:#f8faff;
 .cal-menu-item span{flex:1}
 .cal-dow-row{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:4px}
 .cal-dow{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);text-align:center;padding:6px 0}
+.cal-agenda{display:none}
+@media(max-width:600px){
+  .cal-agenda{display:flex;flex-direction:column;margin-top:12px}
+  .cal-agenda-row{display:flex;gap:12px;align-items:baseline;text-align:left;background:none;border:none;border-bottom:1px solid var(--border-light);padding:9px 2px;font:inherit;cursor:pointer;color:var(--text);min-height:36px}
+  .cal-agenda-row:last-child{border-bottom:none}
+  .cal-agenda-row.past{opacity:.5}
+  .cal-agenda-when{flex:0 0 96px;font-size:12px;font-weight:700;color:var(--amber-dark)}
+  .cal-agenda-text{flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}
+  .cal-agenda-empty{font-size:12px;color:var(--text-3);text-align:center;padding:10px 0}
+}
 .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(82px,auto);gap:0;background:var(--surface);border:1px solid var(--border-light);border-radius:9px;overflow:hidden}
 .cal-day{background:var(--surface);min-width:0;min-height:82px;padding:5px 4px 4px;display:flex;flex-direction:column;position:relative;cursor:pointer;transition:background .12s;outline:1px solid var(--border-light);outline-offset:-1px}
 .cal-day:hover{background:var(--surface-warm)}
@@ -660,6 +674,11 @@ html:not([data-theme="dark"]) body.season-winter{--bg:#f3f5fa;--surface:#f8faff;
 .plan-slot{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 12px;border-bottom:1px solid var(--border-light);transition:background .1s}
 .plan-slot:last-child{border-bottom:none}
 .plan-slot-chip{font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;cursor:pointer;transition:all .15s;border:1.5px solid transparent;flex-shrink:0;-webkit-tap-highlight-color:transparent}
+/* Picked = full labelled chip. Not picked = a small faded icon you can tap; hidden on past days. */
+.plan-slot-chip:not(.on) .psc-txt{display:none}
+.plan-slot-chip:not(.on){opacity:.55;filter:grayscale(.4);padding-left:6px;padding-right:6px}
+.plan-slot-chip:not(.on):hover{opacity:1;filter:none}
+.plan-day-past .plan-slot-chip:not(.on){display:none}
 .plan-slot-chip.gym    {background:#eaf2eb;color:#8ab89a;border-color:#c3ddc7}
 .plan-slot-chip.gym:hover    {background:#2e5233;color:white;border-color:#2e5233}
 .plan-slot-chip.gym.on {background:#2e5233;color:white;border-color:#2e5233}
@@ -966,6 +985,15 @@ html:not([data-theme="dark"]) body[data-bg="sage"]      {--bg:#f2f5ef;--surface:
 #home-widgets{display:flex;flex-direction:column;gap:14px}
 .home-widget{position:relative}
 .home-widget>*{margin-bottom:0!important}
+.home-widget.cz-closed{display:none}
+[data-widget=customize] .home-widget-handle{display:none!important}
+.cz-open-btn{background:none;border:none;font:inherit;font-size:12px;font-weight:600;color:var(--text-3);cursor:pointer;padding:8px 14px;border-radius:20px;min-height:36px}
+.cz-open-btn:hover{color:var(--amber-dark);background:var(--border-light)}
+.home-widget.wh-hidden{display:none}
+#home-widgets.edit-mode .home-widget.wh-hidden{display:block;opacity:.4}
+#home-widgets.edit-mode .home-widget[data-widget]:not([data-widget=customize]):not([data-widget=chores]){margin-top:22px}
+.wh-toggle{display:none;position:absolute;top:-14px;left:50%;transform:translateX(-50%);box-shadow:var(--shadow);z-index:6;font:inherit;font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer;min-height:28px}
+#home-widgets.edit-mode .wh-toggle{display:inline-block}
 .home-widget-handle{position:absolute;top:10px;right:10px;font-size:13px;color:var(--text-3);cursor:grab;opacity:0;pointer-events:none;transition:opacity .15s;z-index:5;user-select:none;line-height:1;padding:3px 4px;border-radius:4px;background:var(--surface)}
 #home-widgets.edit-mode .home-widget-handle{opacity:.75;pointer-events:auto}
 #home-widgets.edit-mode .home-widget-handle:hover{opacity:1;background:var(--border)}
@@ -1301,7 +1329,7 @@ html:not([data-theme="dark"]) body[data-bg="sage"]      {--bg:#f2f5ef;--surface:
         <button class="spin-btn" id="spin-btn" onclick="spinCoffee()">☕ Spin!</button>
       </div>
       <div class="card" style="margin:0">
-        <div class="card-title" style="margin-bottom:12px">Mood 💭</div>
+        <div class="card-title" style="margin-bottom:12px;text-align:center">Mood 💭</div>
         <div class="mood-grid" id="mood-widget"></div>
       </div>
     </div>
@@ -1328,7 +1356,7 @@ html:not([data-theme="dark"]) body[data-bg="sage"]      {--bg:#f2f5ef;--surface:
     </div>
   </div>
 
-  <div class="home-widget" data-widget="customize">
+  <div class="home-widget cz-closed" data-widget="customize" id="customize-widget">
     <div class="home-widget-handle" title="Drag to reorder">⠿</div>
     <div class="card">
       <div class="card-title" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between">
@@ -1372,6 +1400,7 @@ html:not([data-theme="dark"]) body[data-bg="sage"]      {--bg:#f2f5ef;--surface:
   </div>
 
   </div><!-- #home-widgets -->
+  <div style="text-align:center;margin:4px 0 12px"><button class="cz-open-btn" id="cz-open-btn" onclick="toggleCustomize()">🎨 Customize home</button></div>
 
 </div>
 
@@ -1510,11 +1539,11 @@ html:not([data-theme="dark"]) body[data-bg="sage"]      {--bg:#f2f5ef;--surface:
   <div class="page-sub">Trips, plans, and everything coming up. 🗓️</div>
 
   <div class="card" style="margin-bottom:16px">
-    <div style="display:flex;align-items:center;justify-content:space-between;cursor:pointer" onclick="toggleAddDate()">
-      <div class="card-title" style="margin-bottom:0">Add a Date ✨</div>
-      <span id="add-date-chev" style="font-size:11px;color:var(--text-3);transition:transform .2s">▼</span>
+    <div style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:28px" onclick="toggleAddDate()">
+      <div class="card-title" style="margin-bottom:0;color:var(--amber-dark)">＋ Add a trip or event</div>
+      <span id="add-date-chev" style="font-size:11px;color:var(--text-3);transition:transform .2s">▶</span>
     </div>
-    <div id="add-date-form" style="margin-top:12px">
+    <div id="add-date-form" style="margin-top:12px;display:none">
       <div class="add-trip-form" style="margin-top:0;padding-top:0;border-top:none">
         <input type="text" id="new-trip-dates" maxlength="60" placeholder="Dates (e.g. Jun 5–7)">
         <input type="text" id="new-trip-name" maxlength="100" placeholder="Trip or event name" oninput="this.value=this.value.replace(/^([a-z])/,c=>c.toUpperCase())">
@@ -1556,6 +1585,7 @@ html:not([data-theme="dark"]) body[data-bg="sage"]      {--bg:#f2f5ef;--surface:
         <div class="cal-dow">Sun</div>
       </div>
       <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-agenda" id="cal-agenda"></div>
       <div id="cal-trip-preview" class="cal-trip-preview" aria-hidden="true"></div>
     </div>
     <div class="trip-grid" id="trip-grid"></div>
@@ -4568,7 +4598,7 @@ function renderTodoItem(t) {
   return `
     <div class="todo-item${t.done?' done':''}${pClass}${due && due.days < 0 ? ' todo-overdue' : ''}" id="todo-${t.id}" draggable="true" data-id="${t.id}" data-cat="${t.cat}" onclick="editTodo('${t.id}')" style="cursor:pointer">
       <div class="todo-cb" onclick="toggleTodo('${t.id}');event.stopPropagation()">${t.done ? '✓' : ''}</div>
-      <span style="flex:1;display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap">
+      <span style="flex:1;display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:nowrap">
         <span class="todo-text" style="flex:0 1 auto;min-width:0;overflow-wrap:anywhere">${escHtml(t.text)}</span>
         <button class="todo-priority-btn" onclick="cycleTodoPriority('${t.id}');event.stopPropagation()" title="Set priority (○ → urgent → critical)">${pIcon}</button>
         ${t.done ? '' : dueBadge}${rep}
@@ -5618,6 +5648,8 @@ function renderCalendar() {
   let html = '';
   for (let w = 0; w < 6; w++) {
     const weekDays = days.slice(w*7, w*7 + 7);
+    // Skip trailing weeks made up entirely of next month's days (most months need 5 rows, not 6).
+    if (!weekDays.some(d => d.getMonth() + 1 === currentMonth)) continue;
     const lanes = _assignLanesForWeek(weekDays, visibleTrips);
     for (let i = 0; i < 7; i++) {
       const d = weekDays[i];
@@ -5719,11 +5751,41 @@ function renderCalendar() {
     }
   }
   gridEl.innerHTML = html;
+  _renderCalAgenda(y, m, datedTrips, today);
   // Entrance animation runs once per trip-add; clear so subsequent renders don't re-trigger it.
   _newTripIds.clear();
   // First-time bind for hover-preview + drag-select delegation (both idempotent).
   _bindCalPreview();
   _bindCalDragSelect();
+}
+
+// Phone-only list under the month grid: grid cells are too narrow to show trip names, so the
+// month's trips and events are listed in full here (CSS hides it on wider screens).
+function _renderCalAgenda(y, m, datedTrips, today) {
+  const el = document.getElementById('cal-agenda');
+  if (!el) return;
+  const pad = n => String(n).padStart(2, '0');
+  const first = `${y}-${pad(m)}-01`;
+  const nextFirst = m === 12 ? `${y + 1}-01-01` : `${y}-${pad(m + 1)}-01`;
+  const todayIso = _fmtDateKey(today);
+  const items = [];
+  datedTrips.forEach(t => {
+    const e = parseICSEndDateMemo(t.dates, t.sortDate);
+    const endEx = e ? `${e.slice(0, 4)}-${e.slice(4, 6)}-${e.slice(6, 8)}` : t.sortDate;
+    if (t.sortDate < nextFirst && endEx > first) items.push({ key: t.sortDate < first ? first : t.sortDate, when: fmtTripDates(t), text: t.label,
+      past: endEx <= todayIso, click: `openTrip('${t.id}')` });
+  });
+  const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const daysIn = new Date(y, m, 0).getDate();
+  for (let d = 1; d <= daysIn; d++) {
+    const iso = `${y}-${pad(m)}-${pad(d)}`;
+    _eventsForDate(iso).forEach(evt => items.push({ key: iso, when: `${M[m - 1]} ${d}${evt.time ? ' · ' + formatTimeRange(evt.time, evt.endTime) : ''}`,
+      text: evt.text, past: iso < todayIso, click: `editCalEvent('${escHtml(evt.id)}')` }));
+  }
+  items.sort((a, b) => a.key.localeCompare(b.key));
+  el.innerHTML = items.length
+    ? items.map(i => `<button class="cal-agenda-row${i.past ? ' past' : ''}" onclick="${i.click}"><span class="cal-agenda-when">${escHtml(i.when)}</span><span class="cal-agenda-text">${escHtml(i.text)}</span></button>`).join('')
+    : '<div class="cal-agenda-empty">Nothing planned this month yet</div>';
 }
 
 let _thisWeekStateApplied = false;
@@ -6220,9 +6282,9 @@ function renderPlan() {
       <div class="plan-day-label"><span class="day-full">${full}</span><span class="day-short">${label}</span></div>
       <div class="plan-day-slots">
         <div class="plan-slot">
-          <span class="plan-slot-chip gym ${gymOn}" onclick="toggleChip('${key}','gym')" title="Gym day">💪 Gym</span>
-          <span class="plan-slot-chip date ${dateOn}" onclick="toggleChip('${key}','date')" title="Night together">🌙 Night Together</span>
-          <span class="plan-slot-chip friends ${friendsOn}" onclick="toggleChip('${key}','friends')" title="Hang with friends">👫 Friends</span>
+          <span class="plan-slot-chip gym ${gymOn}" onclick="toggleChip('${key}','gym')" title="Gym day">💪<span class="psc-txt"> Gym</span></span>
+          <span class="plan-slot-chip date ${dateOn}" onclick="toggleChip('${key}','date')" title="Night together">🌙<span class="psc-txt"> Night Together</span></span>
+          <span class="plan-slot-chip friends ${friendsOn}" onclick="toggleChip('${key}','friends')" title="Hang with friends">👫<span class="psc-txt"> Friends</span></span>
           ${autoTrips.map(s => {
             const t = s.trip;
             // Single-day trip: unchanged. Multi-day: the first day carries the name and a day
@@ -8195,6 +8257,7 @@ function updateBgSwatchColors() {
   if (bsw) bsw.classList.add('active');
   updateBgSwatchColors();
   applyWidgetOrder();
+  applyWidgetVisibility();
   initWidgetDrag();
 })();
 
@@ -8842,10 +8905,45 @@ function applyCustomAccent(hex) {
 let _draggingWidget = null;
 let _editMode = false;
 
+// Home cards you can hide (per phone, like the layout order). Chores has its own shared switch and
+// Customize is already tucked away, so neither gets a Hide button.
+// A function, not a const: applyWidgetVisibility runs from the startup IIFE above this line (TDZ).
+function _hideableWidget(key) { return ['stats', 'countdowns', 'coffee-mood', 'coming-up', 'custom-countdowns'].includes(key); }
+function _hiddenWidgets() { return new Set(_safeJsonParse(localStorage.getItem('ow-hidden-widgets'), [])); }
+function applyWidgetVisibility() {
+  const hidden = _hiddenWidgets();
+  document.querySelectorAll('#home-widgets .home-widget').forEach(w => {
+    const key = w.dataset.widget;
+    if (!_hideableWidget(key)) return;
+    const isHidden = hidden.has(key);
+    w.classList.toggle('wh-hidden', isHidden);
+    let b = w.querySelector(':scope > .wh-toggle');
+    if (!b) { b = document.createElement('button'); b.className = 'wh-toggle'; b.onclick = e => { e.stopPropagation(); toggleWidgetHidden(key); }; w.prepend(b); }
+    b.textContent = isHidden ? '👁 Show' : 'Hide';
+  });
+}
+function toggleWidgetHidden(key) {
+  const hidden = _hiddenWidgets();
+  if (hidden.has(key)) hidden.delete(key); else hidden.add(key);
+  _lsSet('ow-hidden-widgets', JSON.stringify([...hidden]));
+  applyWidgetVisibility();
+}
+function toggleCustomize(force) {
+  const w = document.getElementById('customize-widget');
+  if (!w) return;
+  const open = typeof force === 'boolean' ? force : w.classList.contains('cz-closed');
+  w.classList.toggle('cz-closed', !open);
+  const b = document.getElementById('cz-open-btn');
+  if (b) b.textContent = open ? 'Close customize' : '🎨 Customize home';
+  if (!open && _editMode) toggleEditMode();
+  if (open) w.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function toggleEditMode() {
   _editMode = !_editMode;
   const container = document.getElementById('home-widgets');
   if (!container) return;
+  applyWidgetVisibility();
   container.classList.toggle('edit-mode', _editMode);
   container.querySelectorAll('.home-widget').forEach(w =>
     w.setAttribute('draggable', _editMode ? 'true' : 'false'));
@@ -9939,6 +10037,7 @@ function toggleAddDate() {
   const open = body.style.display === 'none';
   body.style.display = open ? '' : 'none';
   if (chev) chev.textContent = open ? '▼' : '▶';
+  if (open) setTimeout(() => document.getElementById('new-trip-dates')?.focus(), 0);
 }
 
 function toggleThisWeekSection() {

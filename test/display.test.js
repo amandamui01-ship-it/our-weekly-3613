@@ -126,4 +126,31 @@ rev("loadRecurringForMonth('2026', 'October')");
 ok(rev("expenses.filter(e => e.date === '2026-10-01').length") === 4, 'Load fills in just the missing two (no duplicates)');
 ok(r.errors.length === 0, 'no runtime errors (budget)', j(r.errors));
 
+// ── Design pass: calendar rows, phone agenda, add-a-date, schedule chips, Home hide ──
+const g = boot('2026-12-10T10:00:00');
+const gev = g.ev;
+g.push('trips', { items: trips });
+g.push('datedEvents', { items: [{ id: 'ev-x', date: '2026-12-05', text: 'Dentist', time: '09:00' }] });
+gev("showPage('dates'); setDatesView('cal'); renderDates()");
+ok(gev("document.querySelectorAll('#cal-grid .cal-day').length") === 35, 'December 2026 shows 5 weeks, not 6 (no all-January row)');
+const agenda = gev("[...document.querySelectorAll('#cal-agenda .cal-agenda-row')].map(r => r.textContent.replace(/\\s+/g, ' ').trim())");
+ok(agenda.length === 3 && /^Dec 5 · 9/.test(agenda[0]) && agenda.some(a => /^Dec 16–25/.test(a)) && agenda.some(a => /^Dec 28 – Jan 3, 2027/.test(a)),
+  'phone agenda lists this month\'s events and trips in date order, incl. the one running into January', j(agenda));
+ok(gev("document.getElementById('add-date-form').style.display") === 'none', 'Add a trip or event starts closed');
+gev('toggleAddDate()');
+ok(gev("document.getElementById('add-date-form').style.display") === '', '…and opens on tap');
+gev("weekPlan = { thu: { gym: true } }; renderPlan()");
+ok(/Gym/.test(gev("document.querySelector('#plan-day-thu .plan-slot-chip.gym.on').textContent")), 'a picked chip keeps its label');
+ok(gev("document.querySelectorAll('#plan-week .psc-txt').length") === 21, 'every chip still has its label in the markup (CSS hides unpicked ones)');
+gev("showPage('home')");
+ok(gev("document.getElementById('customize-widget').classList.contains('cz-closed')"), 'Customize starts tucked away');
+gev("toggleCustomize(true); toggleEditMode(); toggleWidgetHidden('coffee-mood'); toggleEditMode(); toggleCustomize(false)");
+ok(gev("document.querySelector('[data-widget=coffee-mood]').classList.contains('wh-hidden')"), 'a hidden Home card stays hidden');
+ok(gev("localStorage.getItem('ow-hidden-widgets')") === '["coffee-mood"]', 'hidden cards are remembered on this device');
+ok(!gev("!!document.querySelector('[data-widget=customize] .wh-toggle, [data-widget=chores] .wh-toggle')"), 'Customize and Chores have no Hide button');
+gev("toggleWidgetHidden('coffee-mood')");
+ok(!gev("document.querySelector('[data-widget=coffee-mood]').classList.contains('wh-hidden')"), 'Show brings it back');
+const gErr = g.errors.filter(e => !/scrollTo/.test(e));   // jsdom has no scrolling
+ok(gErr.length === 0, 'no runtime errors (design pass)', j(gErr));
+
 T.done();
