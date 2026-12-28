@@ -118,6 +118,18 @@ const DATA = {
   bucket: { items: [{ id: 'b1', text: 'Ski trip? SLC? Lift tickets — Marquette Mountain Resort (next winter :()' }] },
   // Two themes + hearts + date badge on one history row overflowed a phone.
   entries: { items: [{ id: 'h1', date: '2026-02-09', well: 'HAPPY VALENTINES DAY! We went to dinner with family and had a great time all week long.', theme: '🌿 Slow Week, 🏃 Active & Moving', hearts: 5 }] },
+  wedding: {
+    settings: { date: '', budgetTarget: 30000, guestTarget: 100, syncMain: false },
+    tasks: [
+      { id: 'wt1', title: 'Tour the conservatory and compare the very long Saturday package description', category: 'Venue', assignee: 'Both', priority: 'high', due: `${YEAR}-${MONTH}-28`, done: false },
+      { id: 'wt2', title: 'Talk about the feeling we want the day to have', category: 'Vision', assignee: 'Both', priority: 'normal', done: true },
+    ],
+    budgetItems: [{ id: 'wb1', category: 'Venue', description: 'Conservatory rental and ceremony package', estimated: 7500, actual: 0, paid: false }],
+    guests: [{ id: 'wg1', name: 'Family household with an intentionally long display name', partySize: 4, status: 'Considering' }],
+    vendors: [{ id: 'wv1', type: 'Venue', name: 'The Very Long Conservatory and Botanical Garden Name', status: 'Touring', quote: 7500, score: 4, favorite: true }],
+    timeline: [], registry: [],
+    honeymoon: { destination: 'Japan', dates: 'TBD', budget: 6000, notes: '', ideas: [] },
+  },
 };
 
 const VIEWPORTS = [
@@ -131,7 +143,7 @@ const VIEWPORTS = [
   { name: 'laptop-13',      width: 1440, height: 900 },
   { name: 'desktop',    width: 1280, height: 900 },
 ];
-const PAGES = ['home', 'dates', 'todos', 'budget', 'history'];
+const PAGES = ['home', 'dates', 'todos', 'wedding', 'budget', 'history'];
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -329,6 +341,18 @@ function ok(cond, name, detail) {
       // Also capture the whole scroll height, so sections below the fold (gift cards, the
       // transaction list) are reviewable instead of invisible to this test.
       await page.screenshot({ path: path.join(SHOTS, `${vp.name}-${pageName}-full.png`), fullPage: true });
+    }
+
+    // Every wedding subpage is rendered independently. The overview can fit while a dense add form
+    // or comparison row overflows, so exercise all nine rather than treating Wedding as one screen.
+    await page.evaluate(() => showPage('wedding'));
+    await page.waitForFunction(() => document.querySelector('.page.active')?.id === 'page-wedding', { timeout: 5000 });
+    for (const weddingTab of ['overview','checklist','budget','guests','vendors','timeline','registry','honeymoon','settings']) {
+      await page.evaluate(t => showWeddingTab(t), weddingTab);
+      await page.waitForTimeout(60);
+      const weddingWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      ok(weddingWidth <= vp.width + 1, `${vp.name} / wedding / ${weddingTab}: no horizontal overflow`,
+        `page is ${weddingWidth}px wide in a ${vp.width}px viewport`);
     }
 
     // ── Chores schedule view (the default screenshot shows This week) ──────

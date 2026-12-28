@@ -11,6 +11,7 @@ const SUITES = [
   ['split-math.test.js', 'split math'],
   ['emoji.test.js',      'auto-emoji'],
   ['runtime.test.js',    'runtime (jsdom)'],
+  ['wedding.test.js',    'wedding workspace (jsdom)'],
   ['budget-audit.test.js','budget math audit (jsdom)'],
   ['ics.test.js',        'calendar feed / dates'],
   ['year-boundary.test.js','year boundary (jsdom, fake clock)'],

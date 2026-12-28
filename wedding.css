@@ -1,0 +1,98 @@
+/* Our Wedding keeps the app's warm paper-and-ink language, with a quieter rose/sage palette. */
+#page-wedding{max-width:1160px;padding-top:24px;--w-rose:#b85f72;--w-rose-dark:#8d4053;--w-blush:#faedf0;--w-sage:#68816e;--w-sage-bg:#edf3ee;--w-gold:#b58a44}
+[data-theme="dark"] #page-wedding{--w-rose:#e08da0;--w-rose-dark:#f0a7b7;--w-blush:#3d2930;--w-sage:#94b19a;--w-sage-bg:#26342a;--w-gold:#d3ad6d}
+.wedding-hero{position:relative;overflow:hidden;text-align:center;padding:38px 24px 34px;margin-bottom:14px;border:1px solid color-mix(in srgb,var(--w-rose) 26%,var(--border));border-radius:22px;background:radial-gradient(circle at 18% 15%,color-mix(in srgb,var(--w-blush) 85%,transparent),transparent 34%),linear-gradient(135deg,var(--surface),var(--surface-warm));box-shadow:var(--shadow)}
+.wedding-hero::after{content:"";position:absolute;left:50%;bottom:18px;width:72px;height:1px;background:var(--w-gold);transform:translateX(-50%);opacity:.65}
+.wedding-hero h1{position:relative;font-family:'Playfair Display',Georgia,serif;font-size:38px;line-height:1.1;color:var(--w-rose-dark);margin:3px 0 10px;letter-spacing:-.7px}
+.wedding-kicker{position:relative;font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--w-sage)}
+.wedding-date-line{position:relative;font-family:'Satisfy',cursive;font-size:18px;color:var(--text-2)}
+.wedding-hero-flower{position:absolute;font-size:78px;color:var(--w-rose);opacity:.12;line-height:1}
+.wedding-hero-flower-left{left:28px;top:28px;transform:rotate(-18deg)}
+.wedding-hero-flower-right{right:28px;bottom:18px;transform:rotate(22deg)}
+.wedding-tabs{position:sticky;top:var(--nav-h,48px);z-index:80;display:flex;gap:5px;overflow-x:auto;padding:9px 6px;margin:0 -6px 18px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);scrollbar-width:none}
+.wedding-tabs::-webkit-scrollbar{display:none}
+.wedding-tabs button{flex:0 0 auto;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text-2);font:600 12px/1 'Inter',sans-serif;padding:9px 14px;cursor:pointer;white-space:nowrap;transition:.15s ease}
+.wedding-tabs button:hover{border-color:var(--w-rose);color:var(--w-rose-dark)}
+.wedding-tabs button.active{background:var(--w-rose);border-color:var(--w-rose);color:#fff;box-shadow:0 3px 12px color-mix(in srgb,var(--w-rose) 28%,transparent)}
+.wedding-content{min-height:360px}
+.wedding-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 2px 16px}
+.wedding-section-head h2{font-family:'Lora',Georgia,serif;font-size:24px;color:var(--text);margin:0 0 3px}
+.wedding-section-head p{font-size:12px;line-height:1.55;color:var(--text-3);margin:0;max-width:620px}
+.w-grid{display:grid;gap:14px}
+.w-grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.w-grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.w-grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.w-card{background:var(--surface);border:1px solid var(--border);border-radius:15px;padding:20px;box-shadow:var(--shadow)}
+.w-card-title{font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--text-3);margin-bottom:12px}
+.w-stat{text-align:center;padding:18px 12px}
+.w-stat-value{font-family:'Playfair Display',Georgia,serif;font-size:27px;font-weight:800;color:var(--w-rose-dark);line-height:1.05;margin-bottom:5px}
+.w-stat-label{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-3)}
+.w-progress{height:8px;border-radius:99px;background:var(--border-light);overflow:hidden;margin-top:10px}
+.w-progress>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--w-rose),var(--w-gold));transition:width .3s ease}
+.w-focus{background:linear-gradient(135deg,var(--w-blush),var(--surface));border-color:color-mix(in srgb,var(--w-rose) 30%,var(--border))}
+.w-focus-title{font-family:'Lora',Georgia,serif;font-size:19px;font-weight:700;margin-bottom:8px}
+.w-muted{font-size:12px;line-height:1.55;color:var(--text-3)}
+.w-quick-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+.w-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text-2);font:700 12px/1 'Inter',sans-serif;padding:10px 14px;cursor:pointer;transition:.15s ease}
+.w-btn:hover{border-color:var(--w-rose);color:var(--w-rose-dark)}
+.w-btn-primary{background:var(--w-rose);border-color:var(--w-rose);color:#fff}
+.w-btn-primary:hover{background:var(--w-rose-dark);color:#fff}
+.w-btn-danger{color:var(--coral);background:transparent}
+.w-btn-small{font-size:11px;padding:7px 10px}
+.w-form{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;align-items:end}
+.w-field{grid-column:span 4;min-width:0}
+.w-field.w-2{grid-column:span 2}.w-field.w-3{grid-column:span 3}.w-field.w-6{grid-column:span 6}.w-field.w-8{grid-column:span 8}.w-field.w-12{grid-column:1/-1}
+.w-field label{display:block;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);margin-bottom:5px}
+.w-field input,.w-field select,.w-field textarea{width:100%;min-width:0;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:500 13px/1.4 'Inter',sans-serif;padding:9px 10px;outline:none}
+.w-field textarea{min-height:70px;resize:vertical}
+.w-field input:focus,.w-field select:focus,.w-field textarea:focus{border-color:var(--w-rose);box-shadow:0 0 0 3px color-mix(in srgb,var(--w-rose) 12%,transparent)}
+.w-add{margin-bottom:14px}
+.w-add>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;color:var(--w-rose-dark);font-size:13px;font-weight:800}
+.w-add>summary::-webkit-details-marker{display:none}
+.w-add>summary::after{content:"＋";font-size:18px;font-weight:400}
+.w-add[open]>summary::after{content:"−"}
+.w-add .w-form{margin-top:16px;padding-top:15px;border-top:1px solid var(--border-light)}
+.w-list{display:flex;flex-direction:column;gap:8px}
+.w-item{padding:0;overflow:hidden}
+.w-item>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 15px;cursor:pointer;min-width:0}
+.w-item>summary::-webkit-details-marker{display:none}
+.w-item>summary::after{content:"›";font-size:20px;color:var(--text-3);margin-left:auto;transition:transform .15s}
+.w-item[open]>summary::after{transform:rotate(90deg)}
+.w-item-main{flex:1;min-width:0}
+.w-item-title{font-size:14px;font-weight:700;color:var(--text);overflow-wrap:anywhere}
+.w-item.done .w-item-title{text-decoration:line-through;color:var(--text-3)}
+.w-item-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.w-chip{display:inline-flex;align-items:center;border-radius:999px;background:var(--border-light);color:var(--text-3);font-size:10px;font-weight:700;padding:3px 7px}
+.w-chip-rose{background:var(--w-blush);color:var(--w-rose-dark)}
+.w-chip-sage{background:var(--w-sage-bg);color:var(--w-sage)}
+.w-chip-warn{background:var(--amber-bg);color:var(--amber-dark)}
+.w-item-body{padding:14px 16px 16px;border-top:1px solid var(--border-light);background:var(--surface-warm)}
+.w-check{width:22px;height:22px;flex:none;border:2px solid var(--border);border-radius:7px;background:var(--surface);color:#fff;cursor:pointer;font-weight:900;line-height:18px;text-align:center}
+.w-check.on{background:var(--w-sage);border-color:var(--w-sage)}
+.w-filterbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.w-filterbar button{border:1px solid var(--border);background:var(--surface);color:var(--text-3);border-radius:999px;padding:6px 11px;font:700 11px 'Inter',sans-serif;cursor:pointer}
+.w-filterbar button.active{background:var(--w-sage);border-color:var(--w-sage);color:#fff}
+.w-empty{text-align:center;padding:38px 20px;color:var(--text-3);font-size:13px}
+.w-note{padding:12px 14px;border-radius:10px;background:var(--w-sage-bg);color:var(--text-2);font-size:12px;line-height:1.55;margin-bottom:14px}
+.w-score{color:var(--w-gold);letter-spacing:1px;white-space:nowrap}
+.w-favorite{color:var(--w-rose);font-size:18px}
+.w-link{color:var(--w-rose-dark);font-weight:700;text-decoration:none}
+.w-link:hover{text-decoration:underline}
+.w-toggle{display:flex;align-items:flex-start;gap:10px;padding:14px;border:1px solid var(--border);border-radius:11px;background:var(--surface-warm);cursor:pointer}
+.w-toggle input{margin-top:2px;accent-color:var(--w-rose);width:17px;height:17px}
+.w-toggle strong{display:block;font-size:13px;margin-bottom:3px}
+.w-toggle span{display:block;font-size:11px;color:var(--text-3);line-height:1.5}
+.w-later{border-style:dashed;background:linear-gradient(135deg,var(--surface),var(--w-blush))}
+
+@media(max-width:900px){.w-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}.w-grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}.w-field{grid-column:span 6}.w-field.w-2,.w-field.w-3{grid-column:span 4}}
+@media(max-width:600px){
+  #page-wedding{padding:16px 14px calc(84px + env(safe-area-inset-bottom,0px))}
+  .wedding-hero{padding:30px 18px 28px;border-radius:17px}.wedding-hero h1{font-size:31px}.wedding-date-line{font-size:16px}
+  .wedding-hero-flower{font-size:56px}.wedding-hero-flower-left{left:10px}.wedding-hero-flower-right{right:10px}
+  .wedding-tabs{top:var(--nav-h,44px);margin-bottom:14px}.wedding-tabs button{padding:9px 12px}
+  .w-grid-2,.w-grid-3,.w-grid-4{grid-template-columns:1fr 1fr}.w-card{padding:16px}.w-stat{padding:15px 8px}.w-stat-value{font-size:22px}
+  .wedding-section-head{display:block}.wedding-section-head h2{font-size:21px}
+  .w-form{grid-template-columns:1fr 1fr}.w-field,.w-field.w-2,.w-field.w-3,.w-field.w-6,.w-field.w-8{grid-column:span 1}.w-field.w-12{grid-column:1/-1}
+  .w-field input,.w-field select,.w-field textarea{font-size:16px}
+  .w-mobile-full{grid-column:1/-1!important}.w-quick-actions .w-btn{flex:1}
+}
