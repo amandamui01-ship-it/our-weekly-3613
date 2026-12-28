@@ -118,18 +118,21 @@ const DATA = {
   bucket: { items: [{ id: 'b1', text: 'Ski trip? SLC? Lift tickets — Marquette Mountain Resort (next winter :()' }] },
   // Two themes + hearts + date badge on one history row overflowed a phone.
   entries: { items: [{ id: 'h1', date: '2026-02-09', well: 'HAPPY VALENTINES DAY! We went to dinner with family and had a great time all week long.', theme: '🌿 Slow Week, 🏃 Active & Moving', hearts: 5 }] },
-  wedding: {
-    settings: { date: '', budgetTarget: 30000, guestTarget: 100, syncMain: false },
-    tasks: [
+  weddingSettings: { value: { date: '', budgetTarget: 17000, guestTarget: 100, syncMain: false } },
+  weddingTasks: { items: [
       { id: 'wt1', title: 'Tour the conservatory and compare the very long Saturday package description', category: 'Venue', assignee: 'Both', priority: 'high', due: `${YEAR}-${MONTH}-28`, done: false },
       { id: 'wt2', title: 'Talk about the feeling we want the day to have', category: 'Vision', assignee: 'Both', priority: 'normal', done: true },
-    ],
-    budgetItems: [{ id: 'wb1', category: 'Venue', description: 'Conservatory rental and ceremony package', estimated: 7500, actual: 0, paid: false }],
-    guests: [{ id: 'wg1', name: 'Family household with an intentionally long display name', partySize: 4, status: 'Considering' }],
-    vendors: [{ id: 'wv1', type: 'Venue', name: 'The Very Long Conservatory and Botanical Garden Name', status: 'Touring', quote: 7500, score: 4, favorite: true }],
-    timeline: [], registry: [],
-    honeymoon: { destination: 'Japan', dates: 'TBD', budget: 6000, notes: '', ideas: [] },
-  },
+  ] },
+  weddingBudget: { items: [{ id: 'wb1', category: 'Venue', description: 'Conservatory rental and ceremony package', estimated: 7500, actual: 0, paid: false }] },
+  weddingGuests: { items: [{ id: 'wg1', name: 'Family household with an intentionally long display name', partySize: 4, status: 'Considering' }] },
+  weddingVendors: { items: [{ id: 'wv1', type: 'Venue', name: 'The Very Long Conservatory and Botanical Garden Name', status: 'Touring', quote: 7500, score: 4, favorite: true }] },
+  weddingTimeline: { items: [] },
+  weddingRegistry: { items: [] },
+  weddingHoneymoon: { value: { destination: 'Japan', dates: 'TBD', budget: 6000, notes: '', ideas: [] } },
+  weddingDecisions: { items: [
+    { id: 'wd1', title: 'Music experience', category: 'Experience', status: 'Decided', choice: 'Excellent music is a must-have', priority: 'Must-have', owner: 'Both', rationale: '' },
+    { id: 'wd2', title: 'Bar service', category: 'Food & Drink', status: 'Decided', choice: 'Open bar', priority: 'Must-have', owner: 'Both', rationale: '' },
+  ] },
 };
 
 const VIEWPORTS = [
@@ -183,6 +186,7 @@ function ok(cond, name, detail) {
               return !ov || ov.classList.contains('hidden') || getComputedStyle(ov).display === 'none'; },
       { timeout: 5000 });
     await page.evaluate(() => initFirestore());
+    await page.evaluate(() => initWeddingFirestore());
     await page.evaluate(d => { for (const [k, v] of Object.entries(d)) window.__push(k, v); }, DATA);
 
     // Guard against the whole suite silently measuring a blank/gated page.
@@ -347,7 +351,7 @@ function ok(cond, name, detail) {
     // or comparison row overflows, so exercise all nine rather than treating Wedding as one screen.
     await page.evaluate(() => showPage('wedding'));
     await page.waitForFunction(() => document.querySelector('.page.active')?.id === 'page-wedding', { timeout: 5000 });
-    for (const weddingTab of ['overview','checklist','budget','guests','vendors','timeline','registry','honeymoon','settings']) {
+    for (const weddingTab of ['overview','decisions','checklist','budget','guests','vendors','timeline','registry','honeymoon','settings']) {
       await page.evaluate(t => showWeddingTab(t), weddingTab);
       await page.waitForTimeout(60);
       const weddingWidth = await page.evaluate(() => document.documentElement.scrollWidth);

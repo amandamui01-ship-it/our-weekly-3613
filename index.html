@@ -1679,6 +1679,7 @@ html:not([data-theme="dark"]) body[data-bg="sage"]      {--bg:#f2f5ef;--surface:
   </section>
   <nav class="wedding-tabs" id="wedding-tabs" aria-label="Wedding planning sections">
     <button class="active" data-wtab="overview" onclick="showWeddingTab('overview')">Overview</button>
+    <button data-wtab="decisions" onclick="showWeddingTab('decisions')">Decisions</button>
     <button data-wtab="checklist" onclick="showWeddingTab('checklist')">Checklist</button>
     <button data-wtab="budget" onclick="showWeddingTab('budget')">Budget</button>
     <button data-wtab="guests" onclick="showWeddingTab('guests')">Guests</button>
@@ -11147,6 +11148,7 @@ auth.onAuthStateChanged(user => {
 });
 </script>
 <script src="./wedding.js"></script>
+<script src="./wedding-plus.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
   // Use a relative path so the SW still registers if the app is hosted from a different folder.

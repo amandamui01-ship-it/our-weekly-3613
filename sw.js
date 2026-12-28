@@ -2,7 +2,7 @@
 // "cache-first for HTML" strategy left users stuck on stale code after a deploy until they
 // reloaded twice. We now serve HTML network-first so deploys take effect on the next load
 // online; cache only kicks in as the offline fallback.
-const CACHE = 'ow-v8';
+const CACHE = 'ow-v9';
 // Use relative paths so the service worker survives moving the app to a different host or
 // repo path. The scope is wherever this sw.js is served from, which is what we want.
 const SHELL = [
@@ -10,6 +10,7 @@ const SHELL = [
   './index.html',
   './wedding.css',
   './wedding.js',
+  './wedding-plus.js',
 ];
 
 self.addEventListener('install', e => {

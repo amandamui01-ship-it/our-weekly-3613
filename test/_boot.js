@@ -11,6 +11,8 @@ const RAW = fs.readFileSync(HTML_PATH, 'utf8');
 const HTML = RAW.replace(/<script[^>]*\bsrc=["'][^"']*["'][^>]*>\s*<\/script>/gi, '');
 const WEDDING_JS_PATH = path.join(path.dirname(HTML_PATH), 'wedding.js');
 const WEDDING_JS = fs.existsSync(WEDDING_JS_PATH) ? fs.readFileSync(WEDDING_JS_PATH, 'utf8') : '';
+const WEDDING_PLUS_JS_PATH = path.join(path.dirname(HTML_PATH), 'wedding-plus.js');
+const WEDDING_PLUS_JS = fs.existsSync(WEDDING_PLUS_JS_PATH) ? fs.readFileSync(WEDDING_PLUS_JS_PATH, 'utf8') : '';
 
 function boot(fakeNow, { localStorage: ls = {} } = {}) {
   const errors = [];
@@ -48,7 +50,7 @@ function boot(fakeNow, { localStorage: ls = {} } = {}) {
   w.navigator.vibrate = () => {};
   const bodies = []; const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi; let m;
   while ((m = re.exec(HTML)) !== null) bodies.push(m[1]);
-  w.eval(bodies.join('\n;\n') + '\n;\n' + WEDDING_JS + '\n;window.__ev = function (__s) { return eval(__s); };');
+  w.eval(bodies.join('\n;\n') + '\n;\n' + WEDDING_JS + '\n;\n' + WEDDING_PLUS_JS + '\n;window.__ev = function (__s) { return eval(__s); };');
   const ev = s => w.__ev(s);
   ev('initFirestore()');
   const push = (doc, data) => { const cb = listeners.get(doc); if (cb) cb(snap(doc, data)); };
