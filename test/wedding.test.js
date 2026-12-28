@@ -37,6 +37,10 @@ t.ok(ev("document.getElementById('wedding-content').textContent.includes('Decisi
 ev("showWeddingTab('decisions')");
 t.ok(ev("document.getElementById('wedding-content').textContent.includes('Open bar')"), 'open bar decision is seeded');
 t.ok(ev("document.getElementById('wedding-content').textContent.includes('excellent music')"), 'music priority is seeded');
+t.ok(ev("document.getElementById('wedding-content').textContent.includes('Wedding date or season')"), 'decision board includes a suggested timing decision');
+t.ok(ev("document.getElementById('wedding-content').textContent.includes('Target guest count')"), 'decision board includes a suggested guest-count decision');
+t.ok(ev("document.getElementById('wedding-content').textContent.includes('DJ, band, or another music format')"), 'decision board includes a suggested music-format decision');
+t.ok(ev("weddingData.decisions.length >= 20"), 'the one-time starter set covers the major planning choices');
 
 ev("showWeddingTab('checklist')");
 t.ok(ev("document.querySelectorAll('.w-item').length") === 1, 'checklist defaults to open tasks only');
