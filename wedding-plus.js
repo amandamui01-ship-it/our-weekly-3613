@@ -48,9 +48,14 @@ _weddingBlankState = function() {
   d.tasks = _wEnhanceRelativeTasks(d.tasks);
   return d;
 };
+function _wBudgetTarget(value) {
+  if (value === undefined || value === null) return 17000;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 17000;
+}
 _weddingNormalize = function(raw) {
   const d = _wBaseNormalize(raw);
-  d.settings.budgetTarget = _wNum(d.settings.budgetTarget) || 17000;
+  d.settings.budgetTarget = _wBudgetTarget(d.settings.budgetTarget);
   d.decisions = Array.isArray(raw && raw.decisions) ? raw.decisions : WEDDING_SEED_DECISIONS.map(function(x) { return Object.assign({}, x); });
   d.tasks = _wEnhanceRelativeTasks(d.tasks);
   return d;
@@ -69,7 +74,7 @@ function _wDocPayload(field, value) {
 function _wLegacyField(field, legacy) {
   const blank = _weddingBlankState();
   let value = legacy && legacy[field] !== undefined ? legacy[field] : blank[field];
-  if (field === 'settings') value = Object.assign({}, blank.settings, value || {}, {budgetTarget:_wNum(value && value.budgetTarget) || 17000});
+  if (field === 'settings') value = Object.assign({}, blank.settings, value || {}, {budgetTarget:_wBudgetTarget(value && value.budgetTarget)});
   if (field === 'tasks') value = _wEnhanceRelativeTasks(Array.isArray(value) ? value : blank.tasks);
   if (field === 'decisions' && (!Array.isArray(value) || !value.length)) value = blank.decisions;
   return value;
@@ -80,14 +85,44 @@ function _wApplyIncoming(field, value) {
   if (isActive('wedding') && !_hasTypingFocus('#page-wedding')) renderWedding();
 }
 
+let _weddingMigrationRetry = null;
 initWeddingFirestore = function() {
   if (_weddingFirestoreInited) return;
   _weddingFirestoreInited = true;
-  const legacyPromise = db.collection('state').doc('wedding').get()
-    .then(function(s) { return s.exists ? s.data() : {}; })
-    // If the first post-upgrade load is offline, do not create blank replacement documents over
-    // data that may still exist in the legacy record. A later online reload can safely migrate it.
-    .catch(function() { showToast('Wedding data migration will finish when you are back online'); return null; });
+  const pending = new Set();
+  const legacyRef = db.collection('state').doc('wedding');
+  const readLegacy = function() { return legacyRef.get().then(function(s) { return s.exists ? s.data() : {}; }); };
+  const finishMigration = function(field, legacy) {
+    if (!pending.has(field)) return;
+    pending.delete(field);
+    const value = _wLegacyField(field, legacy);
+    weddingData[field] = value;
+    db.collection('state').doc(WEDDING_DOC_MAP[field]).set(_wDocPayload(field, value)).catch(_onSaveErr);
+    _wApplyIncoming(field, value);
+  };
+  const clearRetry = function() {
+    if (!_weddingMigrationRetry) return;
+    window.removeEventListener('online', _weddingMigrationRetry);
+    _weddingMigrationRetry = null;
+  };
+  const armRetry = function() {
+    if (_weddingMigrationRetry) return;
+    _weddingMigrationRetry = function() {
+      readLegacy().then(function(legacy) {
+        Array.from(pending).forEach(function(field) { finishMigration(field, legacy); });
+        clearRetry();
+        showToast('Wedding data migration finished');
+      }).catch(function() {
+        showToast('Wedding data migration is waiting for a connection');
+      });
+    };
+    window.addEventListener('online', _weddingMigrationRetry);
+  };
+  const legacyPromise = readLegacy().catch(function() {
+    showToast('Wedding data migration will finish when you are back online');
+    armRetry();
+    return null;
+  });
   Object.keys(WEDDING_DOC_MAP).forEach(function(field) {
     const docName = WEDDING_DOC_MAP[field];
     _listen(docName, function(snap) {
@@ -95,16 +130,14 @@ initWeddingFirestore = function() {
         const data = snap.data() || {};
         let value = WEDDING_LIST_FIELDS.has(field) ? (data.items || []) : (data.value || _weddingBlankState()[field]);
         if (field === 'tasks') value = _wEnhanceRelativeTasks(value);
-        if (field === 'settings') value = Object.assign({}, _weddingBlankState().settings, value, {budgetTarget:_wNum(value.budgetTarget) || 17000});
+        if (field === 'settings') value = Object.assign({}, _weddingBlankState().settings, value, {budgetTarget:_wBudgetTarget(value.budgetTarget)});
         _wApplyIncoming(field, value);
         return;
       }
+      pending.add(field);
       legacyPromise.then(function(legacy) {
         if (legacy === null) return;
-        const value = _wLegacyField(field, legacy);
-        weddingData[field] = value;
-        db.collection('state').doc(docName).set(_wDocPayload(field, value)).catch(_onSaveErr);
-        _wApplyIncoming(field, value);
+        finishMigration(field, legacy);
       });
     });
   });
@@ -121,6 +154,18 @@ function _wAtomicAdd(field, item) {
   list.push(item);
   const docName = WEDDING_DOC_MAP[field];
   _updateOrCreate(docName, {items:firebase.firestore.FieldValue.arrayUnion(item)}, function() { return {items:list}; });
+}
+function _wSaveValueFields(docName, localValue, fields) {
+  const values = {};
+  fields.forEach(function(field) { values[field] = localValue[field]; });
+  return _txUpdateDoc(docName, function(data) {
+    const next = Object.assign({}, data.value || {});
+    fields.forEach(function(field) {
+      if (values[field] === undefined) delete next[field];
+      else next[field] = values[field];
+    });
+    return {value:next};
+  }, function() { return {value:localValue}; });
 }
 
 renderWedding = function() {
@@ -201,32 +246,72 @@ _renderWeddingVendors = function() {
     '<details class="w-card w-add"><summary>Add a venue or vendor</summary><div class="w-form"><div class="w-field w-3"><label>Type</label><select id="w-vendor-type"><option>Venue</option><option>Music</option><option>Bar</option><option>Photographer</option><option>Catering</option><option>Florist</option><option>Planner</option><option>Officiant</option><option>Hair & Makeup</option><option>Rentals</option><option>Cake</option><option>Other</option></select></div><div class="w-field w-6 w-mobile-full"><label>Name</label><input id="w-vendor-name" placeholder="Option name"></div><div class="w-field w-3"><label>Status</label><select id="w-vendor-status"><option>Researching</option><option>Contacted</option><option>Touring</option><option>Quoted</option><option>Booked</option></select></div><div class="w-field w-3"><label>Quote</label><input id="w-vendor-quote" type="number" min="0" placeholder="$"></div><div class="w-field w-3"><label>Score (1–5)</label><input id="w-vendor-score" type="number" min="0" max="5"></div><div class="w-field w-6"><label>Contact</label><input id="w-vendor-contact" placeholder="Email or phone"></div><div class="w-field w-6"><label>Website</label><input id="w-vendor-url" type="url" placeholder="https://"></div><div class="w-field w-6 w-mobile-full"><label>Comparison notes</label><input id="w-vendor-notes" placeholder="Pros, cons, capacity, vibe..."></div><div class="w-field w-12"><button class="w-btn w-btn-primary" onclick="addWeddingVendor()">Add option</button></div></div></details><div class="w-list">' + (items || _wEmpty('🏛️','No options saved yet','Start with venues, music, and bar options as you research.')) + '</div>';
 };
 
-function _wCreateVendorWorkflow(id, announce) {
+function _wWorkflowId(prefix, vendorId, kind) {
+  return prefix + '-' + vendorId + (kind ? '-' + kind : '');
+}
+function _wUpsertWorkflowItem(field, item, match, fields) {
+  const list = weddingData[field];
+  const localIndex = list.findIndex(match);
+  if (localIndex < 0) list.push(item);
+  else {
+    fields.forEach(function(name) { list[localIndex][name] = item[name]; });
+    item = list[localIndex];
+  }
+  const snapshot = JSON.parse(JSON.stringify(item));
+  return _txUpdateItems(WEDDING_DOC_MAP[field], function(items) {
+    const index = items.findIndex(match);
+    if (index < 0) items.push(snapshot);
+    else {
+      const merged = Object.assign({}, items[index]);
+      fields.forEach(function(name) { merged[name] = snapshot[name]; });
+      items[index] = merged;
+    }
+    return items;
+  }, function() { return list; });
+}
+function _wCreateVendorWorkflow(id, announce, changedField) {
   const v = weddingData.vendors.find(function(x) { return x.id === id; });
   if (!v) return;
+  const full = !changedField || changedField === 'status';
   let budget = weddingData.budgetItems.find(function(x) { return x.vendorId === id; });
+  const budgetIsNew = !budget;
   if (!budget) {
-    budget = {id:_wUid('wbv'),vendorId:id,description:v.name + ' — ' + v.type,category:v.type,estimated:_wNum(v.quote),actual:0,due:v.depositDue || '',payer:'Unassigned',notes:v.deposit ? 'Deposit: ' + _wMoney(v.deposit) : '',paid:false};
-    _wAtomicAdd('budgetItems', budget);
-  } else {
-    budget.description = v.name + ' — ' + v.type;
-    budget.estimated = _wNum(v.quote);
-    if (v.depositDue) budget.due = v.depositDue;
-    _saveItemById(WEDDING_DOC_MAP.budgetItems, weddingData.budgetItems, budget.id);
+    budget = {id:_wWorkflowId('wbv',id),vendorId:id,description:v.name + ' — ' + v.type,category:v.type,estimated:_wNum(v.quote),actual:0,due:v.depositDue || '',payer:'Unassigned',notes:v.deposit ? 'Deposit: ' + _wMoney(v.deposit) : '',paid:false};
   }
+  const budgetFields = budgetIsNew || full ? ['description','category','estimated','due','notes'] :
+    changedField === 'name' ? ['description'] : changedField === 'type' ? ['description','category'] :
+    changedField === 'quote' ? ['estimated'] : changedField === 'depositDue' ? ['due'] :
+    changedField === 'deposit' ? ['notes'] : [];
+  const budgetNext = Object.assign({}, budget, {
+    description:v.name + ' — ' + v.type,
+    category:v.type,
+    estimated:_wNum(v.quote),
+    due:v.depositDue || '',
+    notes:v.deposit ? 'Deposit: ' + _wMoney(v.deposit) : ''
+  });
+  if (budgetFields.length) _wUpsertWorkflowItem('budgetItems', budgetNext, function(x) { return x.vendorId === id; }, budgetFields);
   v.budgetItemId = budget.id;
   const needed = [
     {kind:'contract',title:'Review and sign contract with ' + v.name,due:'',notes:v.contractUrl || ''},
     {kind:'deposit',title:'Pay deposit to ' + v.name,due:v.depositDue || '',notes:v.deposit ? _wMoney(v.deposit) : ''}
   ];
   needed.forEach(function(n) {
-    if (weddingData.tasks.some(function(t) { return t.vendorId === id && t.vendorTaskKind === n.kind; })) return;
-    _wAtomicAdd('tasks', {id:_wUid('wtv'),vendorId:id,vendorTaskKind:n.kind,title:n.title,category:'Vendors',assignee:'Both',priority:'high',notes:n.notes,due:n.due,done:false,suggested:false});
+    const match = function(t) { return t.vendorId === id && t.vendorTaskKind === n.kind; };
+    const existing = weddingData.tasks.find(match);
+    const item = Object.assign({id:_wWorkflowId('wtv',id,n.kind),vendorId:id,vendorTaskKind:n.kind,category:'Vendors',assignee:'Both',priority:'high',done:false,suggested:false}, existing || {}, {title:n.title,due:n.due,notes:n.notes});
+    const fields = !existing || full ? ['title','due','notes'] :
+      changedField === 'name' ? ['title'] :
+      changedField === 'depositDue' && n.kind === 'deposit' ? ['due'] :
+      changedField === 'deposit' && n.kind === 'deposit' ? ['notes'] :
+      changedField === 'contractUrl' && n.kind === 'contract' ? ['notes'] : [];
+    if (fields.length) _wUpsertWorkflowItem('tasks', item, match, fields);
   });
-  if (!weddingData.timeline.some(function(x) { return x.vendorId === id; })) {
-    _wAtomicAdd('timeline', {id:_wUid('wmv'),vendorId:id,title:'Finalize ' + v.name,stage:'Vendor booking',date:v.depositDue || '',notes:'Contract, deposit, and final details',done:false});
-  }
-  _saveItemById(WEDDING_DOC_MAP.vendors, weddingData.vendors, v.id);
+  const timelineMatch = function(x) { return x.vendorId === id; };
+  const timelineExisting = weddingData.timeline.find(timelineMatch);
+  const timeline = Object.assign({id:_wWorkflowId('wmv',id),vendorId:id,stage:'Vendor booking',notes:'Contract, deposit, and final details',done:false}, timelineExisting || {}, {title:'Finalize ' + v.name,date:v.depositDue || ''});
+  const timelineFields = !timelineExisting || full ? ['title','date'] : changedField === 'name' ? ['title'] : changedField === 'depositDue' ? ['date'] : [];
+  if (timelineFields.length) _wUpsertWorkflowItem('timeline', timeline, timelineMatch, timelineFields);
+  _saveItemFields(WEDDING_DOC_MAP.vendors, weddingData.vendors, v.id, ['budgetItemId']);
   _syncWeddingTasksToMain();
   renderWedding();
   if (announce) showToast('Vendor linked to budget, tasks, and timeline');
@@ -275,20 +360,31 @@ function _wParseCsv(text) {
   row.push(cell); if (row.some(function(x) { return x.trim(); })) rows.push(row);
   return rows;
 }
+function _wGuestCsvColumns(heads) {
+  const normalized = heads.map(function(x) { return String(x || '').replace(/^\uFEFF/, '').trim().toLowerCase(); });
+  const exact = function(names) { return normalized.findIndex(function(h) { return names.includes(h); }); };
+  return {
+    name:exact(['name','full name','guest','guest name','guest full name']),
+    first:exact(['first name','firstname','given name']),
+    last:exact(['last name','lastname','surname','family name']),
+    household:exact(['household','household name','group','group name','side']),
+    size:exact(['party size','party count','number in party','guest count','number of guests','count']),
+    status:exact(['status','rsvp','rsvp status','invitation status']),
+    notes:exact(['notes','note','guest notes'])
+  };
+}
 function importWeddingGuests(file) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = function() {
     const rows = _wParseCsv(String(reader.result || ''));
     if (rows.length < 2) return showToast('No guest rows found');
-    const heads = rows[0].map(function(x) { return x.trim().toLowerCase(); });
-    const find = function(names) { return heads.findIndex(function(h) { return names.some(function(n) { return h === n || h.includes(n); }); }); };
-    const nameI=find(['name','guest']), firstI=find(['first name','firstname']), lastI=find(['last name','lastname']), houseI=find(['household','group','side']), sizeI=find(['party size','party','count']), statusI=find(['status','rsvp']), notesI=find(['notes','note']);
+    const cols = _wGuestCsvColumns(rows[0]);
     let added = 0;
     rows.slice(1).forEach(function(r) {
-      const name = (nameI >= 0 ? r[nameI] : ((r[firstI] || '') + ' ' + (r[lastI] || ''))).trim();
+      const name = (cols.name >= 0 ? r[cols.name] : ((r[cols.first] || '') + ' ' + (r[cols.last] || ''))).trim();
       if (!name) return;
-      const item = {id:_wUid('wg'),name:name,household:houseI >= 0 ? (r[houseI] || '') : '',partySize:Math.max(1,_wNum(sizeI >= 0 ? r[sizeI] : 1)),status:statusI >= 0 ? (r[statusI] || 'Considering') : 'Considering',notes:notesI >= 0 ? (r[notesI] || '') : ''};
+      const item = {id:_wUid('wg'),name:name,household:cols.household >= 0 ? (r[cols.household] || '') : '',partySize:Math.max(1,_wNum(cols.size >= 0 ? r[cols.size] : 1)),status:cols.status >= 0 ? (r[cols.status] || 'Considering') : 'Considering',notes:cols.notes >= 0 ? (r[cols.notes] || '') : ''};
       if (!weddingData.guests.some(function(g) { return g.name.toLowerCase() === item.name.toLowerCase() && String(g.household || '').toLowerCase() === item.household.toLowerCase(); })) {
         _wAtomicAdd('guests', item); added++;
       }
@@ -311,14 +407,15 @@ function _wApplyRelativeDates(date, announce) {
     const due = _isoAddMonths(date, -Math.abs(_wNum(t.monthsBefore)));
     if (due === t.due) return;
     t.due = due; t.autoDue = true; changed++;
-    _saveItemById(WEDDING_DOC_MAP.tasks, weddingData.tasks, t.id);
+    _saveItemFields(WEDDING_DOC_MAP.tasks, weddingData.tasks, t.id, ['due','autoDue']);
   });
   _syncWeddingTasksToMain();
   if (announce) { renderWedding(); showToast(changed ? 'Suggested deadlines refreshed' : 'Suggested deadlines already current'); }
 }
 _wUpdateSetting = function(field,value,type) {
   weddingData.settings[field] = type === 'number' ? _wNum(value) : type === 'boolean' ? !!value : value;
-  _saveWeddingField('settings');
+  _wSaveValueFields(WEDDING_DOC_MAP.settings, weddingData.settings, [field]);
+  if (field === 'syncMain') _syncWeddingTasksToMain();
   if (field === 'date' && value) _wApplyRelativeDates(value, false);
   renderWedding();
   if (field === 'syncMain') showToast(value ? 'Wedding tasks connected' : 'Wedding tasks disconnected');
@@ -334,7 +431,7 @@ toggleWeddingTask = function(id) {
   const t = weddingData.tasks.find(function(x) { return x.id === id; });
   if (!t) return;
   t.done = !t.done;
-  _saveItemById(WEDDING_DOC_MAP.tasks, weddingData.tasks, id);
+  _saveItemFields(WEDDING_DOC_MAP.tasks, weddingData.tasks, id, ['done']);
   _syncWeddingTasksToMain(); renderWedding();
   if (t.done) showToast('One step closer 💕');
 };
@@ -370,9 +467,13 @@ _wUpdateItem = function(collection,id,field,value,type) {
   if (!item) return;
   item[field] = type === 'number' ? _wNum(value) : type === 'boolean' ? !!value : value;
   if (collection === 'tasks' && field === 'due') item.autoDue = false;
-  _saveItemById(WEDDING_DOC_MAP[collection], list, id);
+  const fields = collection === 'tasks' && field === 'due' ? [field,'autoDue'] : [field];
+  _saveItemFields(WEDDING_DOC_MAP[collection], list, id, fields);
   if (collection === 'tasks') _syncWeddingTasksToMain();
-  if (collection === 'vendors' && field === 'status' && value === 'Booked') _wCreateVendorWorkflow(id, true);
+  if (collection === 'vendors' && (item.status === 'Booked' || item.budgetItemId)) {
+    const linkedFields = ['status','name','type','quote','deposit','depositDue','contractUrl'];
+    if (linkedFields.includes(field)) _wCreateVendorWorkflow(id, field === 'status' && value === 'Booked', field);
+  }
 };
 _wDeleteItem = function(collection,id) {
   const list = weddingData[collection];

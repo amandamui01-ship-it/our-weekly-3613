@@ -19,8 +19,13 @@ const fs = require('fs');
 const path = require('path');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
-const HTML = fs.readFileSync(process.env.OW_HTML || path.join(__dirname, '..', 'index.html'), 'utf8')
+const ROOT = path.join(__dirname, '..');
+const HTML = fs.readFileSync(process.env.OW_HTML || path.join(ROOT, 'index.html'), 'utf8')
   .replace(/<script[^>]*\bsrc=["'][^"']*["'][^>]*>\s*<\/script>/gi, '');
+const WEDDING_SCRIPTS = [
+  fs.readFileSync(path.join(ROOT, 'wedding.js'), 'utf8'),
+  fs.readFileSync(path.join(ROOT, 'wedding-plus.js'), 'utf8'),
+].join('\n;\n');
 
 const clone = v => JSON.parse(JSON.stringify(v));
 const deepEq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -161,7 +166,7 @@ function makeClient(name) {
   let m;
   while ((m = re.exec(HTML)) !== null) bodies.push(m[1]);
   try {
-    w.eval(bodies.join('\n;\n') + '\n;window.__ev = function (s) { return eval(s); };');
+    w.eval(bodies.join('\n;\n') + '\n;\n' + WEDDING_SCRIPTS + '\n;window.__ev = function (s) { return eval(s); };');
   } catch (err) { errors.push(`[${name}] page threw: ${err.message}`); }
 
   client.dom = dom;
@@ -785,6 +790,13 @@ const raceSeed = {
   datedEvents: { items: [] }, expenses: { items: [] }, recurring: { items: [] },
   giftCards: { items: [], spends: [] }, mood: {}, countdowns: { items: [] },
   settledMonths: { months: {} }, okdOverlaps: { pairs: [] }, splitPct: { aidan: 56 },
+  weddingSettings: { value: { date: '', budgetTarget: 17000, guestTarget: 90, syncMain: false } },
+  weddingTasks: { items: [{ id: 'wt1', title: 'Tour venue', category: 'Venue', assignee: 'Both', priority: 'high', due: '', done: false, notes: '' }] },
+  weddingBudget: { items: [] }, weddingGuests: { items: [] },
+  weddingVendors: { items: [{ id: 'wv1', type: 'Venue', name: 'Garden venue', status: 'Researching', quote: 8500, deposit: 1000, depositDue: '2027-05-01', score: 5, contact: '', url: '', proposalUrl: '', contractUrl: '', threadUrl: '', notes: '', favorite: false }] },
+  weddingTimeline: { items: [] }, weddingRegistry: { items: [] },
+  weddingHoneymoon: { value: { destination: '', dates: '', budget: 0, notes: '', ideas: [] } },
+  weddingDecisions: { items: [] },
 };
 const S = d => server.get(d);
 
@@ -928,6 +940,54 @@ for (const order of ['amandaFirst', 'aidanFirst']) {
   a.call("showPage('todos'); renderTodos(); document.getElementById('new-section-name').value = 'Brand new'; addTodoSection()");
   const cats = (S('todoCategories') || {}).items || [];
   ok(cats.some(c => c.label === 'Brand new'), 'adding a section when the sections doc is missing creates it', JSON.stringify(cats));
+}
+// Wedding records use the same field-level guarantees, including linked vendor workflow records.
+{
+  const [a, b] = fresh(raceSeed);
+  for (const c of [a, b]) c.call('initWeddingFirestore()');
+  a.holdSnapshots(); b.holdSnapshots();
+  a.call("_wUpdateItem('vendors','wv1','quote','9100','number')");
+  b.call("_wUpdateItem('vendors','wv1','notes','Loved the garden')");
+  a.resumeSnapshots(); b.resumeSnapshots();
+  const vendor = S('weddingVendors').items.find(x => x.id === 'wv1');
+  ok(vendor.quote === 9100 && vendor.notes === 'Loved the garden',
+    'wedding vendor edits to different fields both survive', JSON.stringify(vendor));
+}
+{
+  const [a, b] = fresh(raceSeed);
+  for (const c of [a, b]) c.call('initWeddingFirestore()');
+  a.holdSnapshots(); b.holdSnapshots();
+  a.call("_wUpdateSetting('budgetTarget','0','number')");
+  b.call("_wUpdateSetting('guestTarget','120','number')");
+  a.resumeSnapshots(); b.resumeSnapshots();
+  const settings = S('weddingSettings').value;
+  ok(settings.budgetTarget === 0 && settings.guestTarget === 120,
+    'wedding setting edits to different fields both survive and zero stays valid', JSON.stringify(settings));
+}
+for (const order of ['syncFirst', 'todoFirst']) {
+  const [a, b] = fresh(raceSeed);
+  for (const c of [a, b]) c.call('initWeddingFirestore()');
+  a.holdSnapshots(); b.holdSnapshots();
+  const sync = () => a.call("_wUpdateSetting('syncMain',true,'boolean')");
+  const todo = () => b.call("showPage('todos'); renderTodos(); document.getElementById('add-todo').value = 'Keep this task'; addTodo('todo')");
+  if (order === 'syncFirst') { sync(); todo(); } else { todo(); sync(); }
+  a.resumeSnapshots(); b.resumeSnapshots();
+  const items = S('todos').items;
+  ok(items.some(x => x.text === 'Keep this task') && items.some(x => x.weddingTaskId === 'wt1'),
+    `wedding task sync preserves a simultaneous regular to-do (${order})`, JSON.stringify(items));
+}
+{
+  const [a, b] = fresh(raceSeed);
+  for (const c of [a, b]) c.call('initWeddingFirestore()');
+  a.holdSnapshots(); b.holdSnapshots();
+  a.call("_wUpdateItem('vendors','wv1','status','Booked')");
+  b.call("_wUpdateItem('vendors','wv1','status','Booked')");
+  a.resumeSnapshots(); b.resumeSnapshots();
+  const budget = S('weddingBudget').items.filter(x => x.vendorId === 'wv1');
+  const tasks = S('weddingTasks').items.filter(x => x.vendorId === 'wv1');
+  const timeline = S('weddingTimeline').items.filter(x => x.vendorId === 'wv1');
+  ok(budget.length === 1 && tasks.length === 2 && timeline.length === 1,
+    'booking the same vendor on two clients creates one linked workflow', JSON.stringify({budget,tasks,timeline}));
 }
 // Chores: ticks are single dotted keys, edits merge by id, and the doc is created on first use.
 const choreSeed = { ...raceSeed, chores: { items: [

@@ -150,13 +150,14 @@ function _syncWeddingTasksToMain() {
     return;
   }
   const base = todos.filter(function(t) { return !t.weddingTaskId; });
-  let next = base;
+  let mirrors = [];
   if (weddingData.settings.syncMain) {
     if (!todoCategories.some(function(c) { return c.id === 'wedding'; })) {
-      todoCategories.push({id:'wedding',label:'💍 Our Wedding'});
-      saveTodoCategories();
+      const category = {id:'wedding',label:'💍 Our Wedding'};
+      todoCategories.push(category);
+      _updateOrCreate('todoCategories', {items:firebase.firestore.FieldValue.arrayUnion(category)}, function() { return {items:todoCategories}; });
     }
-    const mirrors = weddingData.tasks.map(function(t) {
+    mirrors = weddingData.tasks.map(function(t) {
       const item = {
         id:'wedding-' + t.id,
         weddingTaskId:t.id,
@@ -168,11 +169,15 @@ function _syncWeddingTasksToMain() {
       if (_isDateStr(t.due)) item.due = t.due;
       return item;
     });
-    next = base.concat(mirrors);
   }
+  const next = base.concat(mirrors);
   if (JSON.stringify(next) !== JSON.stringify(todos)) {
     todos = next;
-    saveTodos();
+    // Rebuild only the wedding-owned subset from the CURRENT server array. A whole-array save here
+    // could erase an unrelated to-do that the other partner added while this client was stale.
+    _txUpdateItems('todos', function(items) {
+      return items.filter(function(t) { return !t.weddingTaskId; }).concat(mirrors);
+    }, function() { return todos; });
     if (isActive('todos')) renderTodos();
     if (isActive('dates')) renderCalendar();
   }

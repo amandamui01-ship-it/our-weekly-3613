@@ -66,6 +66,9 @@ t.ok(ev("document.getElementById('wedding-content').textContent.includes('Stay p
 ev("document.getElementById('w-guest-name').value='Mui household'; document.getElementById('w-guest-size').value='4'; addWeddingGuest()");
 t.ok(ev("weddingData.guests[0].partySize") === 4, 'lightweight guest headcount works');
 t.ok(ev("_wParseCsv('Name,Party Size\\r\\nMui household,4').length") === 2, 'neutral CSV parser handles exported rows');
+const csvCols = ev("_wGuestCsvColumns(['First Name','Last Name','Party Name','Party Size'])");
+t.ok(csvCols.name === -1 && csvCols.first === 0 && csvCols.last === 1, 'first and last name columns are combined instead of treating First Name as a full name');
+t.ok(csvCols.size === 3, 'party size does not accidentally map to Party Name');
 
 ev("showWeddingTab('vendors'); document.getElementById('w-vendor-name').value='Garden venue'; document.getElementById('w-vendor-score').value='5'; document.getElementById('w-vendor-quote').value='8500'; addWeddingVendor()");
 t.ok(ev("weddingData.vendors[0].score") === 5, 'vendor comparison score is saved');
@@ -74,6 +77,11 @@ t.ok(ev("_wSafeHref('javascript:alert(1)')") === '', 'unsafe vendor and registry
 ev("_wUpdateItem('vendors',weddingData.vendors[0].id,'status','Booked')");
 t.ok(ev("weddingData.budgetItems.some(x=>x.vendorId===weddingData.vendors[0].id)"), 'booking a vendor creates a linked budget item');
 t.ok(ev("weddingData.tasks.filter(x=>x.vendorId===weddingData.vendors[0].id).length") === 2, 'booking a vendor creates contract and deposit tasks');
+ev("_wUpdateItem('vendors',weddingData.vendors[0].id,'quote','9100','number')");
+t.ok(ev("weddingData.budgetItems.find(x=>x.vendorId===weddingData.vendors[0].id).estimated") === 9100, 'editing a booked vendor refreshes its linked budget amount');
+ev("_wCreateVendorWorkflow(weddingData.vendors[0].id,false)");
+t.ok(ev("weddingData.budgetItems.filter(x=>x.vendorId===weddingData.vendors[0].id).length") === 1, 're-linking a vendor does not duplicate its budget item');
+t.ok(ev("weddingData.tasks.filter(x=>x.vendorId===weddingData.vendors[0].id).length") === 2, 're-linking a vendor does not duplicate its tasks');
 
 ev("showWeddingTab('timeline'); document.getElementById('w-time-title').value='Book venue'; addWeddingTimeline()");
 t.ok(ev("weddingData.timeline.some(x=>x.title==='Book venue' && !x.date)"), 'timeline milestone is added without requiring a date');
@@ -83,6 +91,7 @@ ev("showWeddingTab('honeymoon'); document.getElementById('w-honey-name').value='
 t.ok(ev("weddingData.honeymoon.ideas[0].cost") === 1200, 'honeymoon idea and cost are saved');
 
 ev("showWeddingTab('settings')");
+t.ok(ev("(_wUpdateSetting('budgetTarget','0','number'), weddingData.settings.budgetTarget)") === 0, 'a zero or cleared working budget remains zero');
 t.ok(ev("document.getElementById('wedding-content').textContent.includes('Seating chart & table assignments')"), 'seating is clearly reserved for later');
 t.ok(ev("document.getElementById('wedding-content').textContent.includes('Pinterest remains your inspiration board')"), 'inspiration stays intentionally out of scope');
 t.ok(ev("document.getElementById('wedding-content').textContent.includes('Privacy check')"), 'privacy guardrail is visible before detailed guest data');
